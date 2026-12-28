@@ -372,7 +372,7 @@ func draw_gauge():
 	var goal=game.flower_goal()
 	meter(gauge,77,24,323,37,float(d.flowers)/goal,"%d / %d"%[mini(d.flowers,goal),goal],"ff649c")
 	icon(gauge,3,-12,-6,96)
-	icon(gauge,2,393,-15,114)
+	icon(gauge,blossom_chest(),393,-15,114)
 	var ready=game.chests_ready()
 	if ready:badge(gauge,461,-8,39,str(ready) if ready>1 else "!")
 	hit(gauge,-6,-12,510,109,flowers,gauge)
@@ -1054,7 +1054,8 @@ func vault():
 	meters.clear()
 	var p=dialog("raid",t("도깨비의 보물 금고","Goblin vault"),1050,false)
 	panel(p,24,137,576,875,"10284d",33,"efac3b",6,6)
-	grad(p,35,194,554,771,"167999","142255")
+	grad(p,30,174,564,192,"10284d","176789")
+	grad(p,30,366,564,580,"176789","10284d")
 	icon(p,16,34,139,146)
 	label(p,game.rival_title(),176,153,387,54,35,PALE,BLUE,5)
 	label(p,t("같은 보물 3개를 모아요!","Find three of a kind!"),178,208,385,54,29,"ffffff",BLUE,4)
@@ -1072,9 +1073,8 @@ func vault():
 		doors.append(door)
 		if i in e.opened:show_loot(door,e.vault[i])
 		else:
-			panel(door,3,5,120,131,"75331f",22,GOLD,4,4)
-			grad(door,9,18,108,101,"ffe47a","ed8238")
-			icon(door,37,2,4,122)
+			panel(door,3,5,120,131,"164768",24,"82e6d9",3,4)
+			icon(door,37,2,8,122)
 			hit(door,0,0,126,139,pick_safe.bind(i),door)
 	update_vault(e)
 
@@ -1238,10 +1238,10 @@ func flowers():
 	if ready:
 		var cash=game.flower_gift()
 		draw_gauge()
-		reward(t("꽃 축제 선물","Blossom bonus")+(" ×%d"%ready if ready>1 else ""),cash,0,2)
+		reward(t("꽃 축제 선물","Blossom bonus")+(" ×%d"%ready if ready>1 else ""),cash,0,blossom_chest())
 		return
 	var p=dialog("flowers",t("벚꽃 축제","Blossom festival"),648)
-	icon(p,3,203,153,218)
+	icon(p,blossom_chest(),203,146,218)
 	meter(p,76,381,472,53,float(d.flowers)/goal,"%d / %d"%[d.flowers,goal],"ff7398")
 	label(p,t("움직일 때마다 꽃 한 송이, 꽃 칸에서는 네 송이!\n%d송이를 모아 상자를 열어요.","Earn a bloom per move and four on a flower.\nOpen the chest with %d blooms!")%goal,21,447,582,94,28,INK)
 	label(p,"+"+countstr(game.flower_reward())+t("냥"," coins"),32,549,560,62,36,JADE)

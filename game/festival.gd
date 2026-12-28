@@ -4,11 +4,12 @@ const BLUE="122953"
 const GOLD="ffca47"
 const CREAM="fff3c7"
 const PRIZES=[0,39,38]
-const COLORS=["e55b32","009f83","2161b9"]
+const COLORS=["ffb5a1","84e6d3","c3bcff"]
 var ui
 var game
 var d
 var wheel
+var wheel_icons=[]
 var buttons=[]
 var beats=[]
 var prompt
@@ -40,20 +41,23 @@ func show_round():
 	var p=ui.dialog("raid",title(id),1010,false)
 	stage=p
 	ui.panel(p,22,138,580,837,"112451",35,"d78b38",6,8)
-	ui.grad(p,35,195,554,677,{"wheel":"056591","drum":"673479","hammer":"0c7d75"}[id],BLUE)
+	var glow={"wheel":"185e91","drum":"593d82","hammer":"107377"}[id]
+	ui.grad(p,28,176,568,242,"112451",glow)
+	ui.grad(p,28,418,568,358,glow,"112451")
 	for i in 3:
 		var slot=ui.group(p,40+i*183,702,177,86)
-		ui.panel(slot,0,0,177,86,COLORS[i],22,GOLD,3,3)
-		ui.icon(slot,PRIZES[i],2,12,60)
-		ui.label(slot,"+"+ui.countstr(game.payout(game.LOOT[i])),59,5,110,75,28,CREAM,BLUE,4)
+		ui.panel(slot,0,0,177,86,COLORS[i],24,"ffffff99",3,3)
+		ui.icon(slot,PRIZES[i],6,11,64)
+		ui.label(slot,"+"+ui.countstr(game.payout(game.LOOT[i])),68,5,101,75,30,BLUE)
 	match id:
 		"wheel":show_wheel(p)
 		"drum":show_drums(p)
 		"hammer":show_hammer(p)
 
 func show_wheel(p):
-	ui.panel(p,86,184,452,452,"e37125",226,GOLD,9,7)
+	ui.panel(p,82,180,460,460,"5271bd",230,"c1e5ff",6,8)
 	wheel=ui.group(p,312,410,0,0)
+	wheel_icons.clear()
 	var count=game.WHEEL.size()
 	for j in count:
 		var mid=TAU*j/count-PI/2
@@ -62,21 +66,22 @@ func show_wheel(p):
 		var points=PackedVector2Array([Vector2.ZERO])
 		for i in 17:points.push_back(Vector2.from_angle(mid+(i/16.0-0.5)*TAU/count)*209)
 		shape.polygon=points
-		shape.color=Color(COLORS[prize] if j%4!=3 else "b23763")
+		shape.color=Color(COLORS[prize])
 		wheel.add_child(shape)
 		var v=Vector2.from_angle(mid)
 		var spoke=Line2D.new()
 		spoke.points=PackedVector2Array([Vector2.ZERO,points[1]])
-		spoke.default_color=Color("ffde74")
-		spoke.width=6
+		spoke.default_color=Color("fff8ec")
+		spoke.width=4
+		spoke.antialiased=true
 		wheel.add_child(spoke)
-		var n=ui.icon(wheel,PRIZES[prize],v.x*144-48,v.y*144-48,96)
-		n.pivot_offset=Vector2(48,48)
-		n.rotation=mid+PI/2
-	for j in 32:
-		var v=Vector2.from_angle(j*TAU/32)*217
-		ui.panel(p,306+v.x,404+v.y,12,12,CREAM if j%2 else GOLD,6)
-	ui.panel(p,242,340,140,140,"143764",70,GOLD,8)
+		var n=ui.icon(wheel,PRIZES[prize],v.x*144-46,v.y*144-46,92)
+		n.pivot_offset=Vector2(46,46)
+		wheel_icons.append(n)
+	for j in 24:
+		var v=Vector2.from_angle(j*TAU/24)*217
+		ui.panel(p,307+v.x,405+v.y,10,10,"fffbea" if j%2 else "99f5ef",5)
+	ui.panel(p,242,340,140,140,"263a71",70,"fff8ec",7,4)
 	ui.icon(p,16,250,346,124)
 	var pin=Polygon2D.new()
 	pin.polygon=PackedVector2Array([Vector2(273,160),Vector2(351,160),Vector2(312,231)])
@@ -86,6 +91,10 @@ func show_wheel(p):
 	ui.label(p,t("화살표가 가리키는 보물을 받아요","Win the prize under the pointer"),35,632,554,59,29,CREAM,BLUE,4)
 	spin_button=ui.action(p,t("돌리기!","Spin!"),89,820,446,116,spin,"orange",44,13)
 
+func rotate_wheel(angle):
+	wheel.rotation=angle
+	for token in wheel_icons:token.rotation=-angle
+
 func spin():
 	if ui.busy or not game.in_round("wheel"):return
 	ui.busy=true
@@ -94,7 +103,7 @@ func spin():
 	var pace=0.59 if d.fast or ui.pilot.active else 1.0
 	ui.sfx("cast",1.18)
 	var tw=wheel.create_tween()
-	tw.tween_property(wheel,"rotation",TAU*turns,2.55*pace).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	tw.tween_method(rotate_wheel,0.0,TAU*turns,2.55*pace).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 	var ticks=wheel.create_tween()
 	for t in [0.09,0.09,0.09,0.11,0.12,0.14,0.17,0.23,0.31,0.48]:
 		ticks.tween_interval(t*pace)

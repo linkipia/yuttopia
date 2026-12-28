@@ -4,6 +4,46 @@
 
 윷판, 말, 윷가락, 건물은 tools/sculpt.gd와 tools/bake.gd에서 생성한 Godot 3D 메시다. 표정, 귀, 머플러는 모델에 포함된다. 게임판에서 보이는 칸의 보상 문양은 3D 위에 배치한 스프라이트다.
 
+## 미니게임 보물과 벚꽃 상자
+
+내장 ImageGen으로 투명 PNG 두 장을 만들었다. 기존 엽전, 일일 선물, 짝 맞추기 상자는 `art/icons.png`를 그대로 쓴다.
+
+### art/festival.png
+
+1536×1024 시트를 3열 2행으로 나눴다. 첫째 줄은 금고·사파이어·금괴, 둘째 줄은 방망이·방패·북이다. `game/skin.gd`에서 기존 37~42번에 연결한다.
+
+```text
+Use case: stylized-concept, game asset, original single production sprite atlas PNG with TRUE TRANSPARENT BACKGROUND. A cohesive designer toy set for a charming Korean casual mobile board game. Landscape, 1536 by 1024 px, EXACTLY THREE equal columns and TWO equal rows with six different isolated game item sprites. Square cells, centers at (256,256) (768,256) (1280,256) (256,768) (768,768) (1280,768). No drawn grid or frames or labels. Everything centered and balanced in its own cell, clear transparent gutters, occupying 81% of the cell's width or height, no clipping, similar visual mass. No stray or floating details. This single atlas will be sliced up for a game.
+Art direction: polished contemporary Korean cute 3D clay illustration, plump rounded marshmallow forms, pastel candy colors with richly saturated edge shading, soft smooth tactile vinyl with a broad satin highlight upper left. Precise legible graphic silhouettes readable at 32 pixels. Match a puffy cartoon gold coin. Each shape has subtle self occlusion, soft bevel and delicious dimensionality. Restrained, bold and simple like a high-end children's designer toy. Clean contour without drawn outlines, NO extraneous sparkles in the negative space, NO shadows on ground, no platform, no halos. No text, no eyes, no numbers, no background. NO oriental decoration, NO filigree, NO red and gold combination. Not realistic, not an RPG.
+Top left: a friendly round-cornered square mint-aqua toy safe with a dark teal inset door, two small hinges, one big buttercream and orange three-spoke wheel on the front. Front facing, slight perspective.
+Top center: ONE truly iconic plump sapphire jewel, stylized brilliant diamond silhouette wide at top softly tapering to a rounded tip down, beautiful dreamy sky cyan to cornflower blue with periwinkle shadow, just a FEW LARGE simplified rounded facets like a translucent jelly candy, one clean big pearly white four-point star glint embedded on its upper-left face. Front facing. Very clearly blue, not green. No gold, no sharp photoreal facets.
+Top right: A single compact stacked pyramid of THREE distinct chunky rectangular gold bullion bars with pillowy beveled corners, one resting on two. Bright sunny lemon gold tops, honey-orange sides. The front of the top bar bears ONE centered small raised pale cream five-point star. Three-quarter view, few details. No coins, absolutely no ribbon, no bows or boat shapes.
+Bottom left: Cute stubby toy mallet, angled 35 degrees with handle down left, fat rounded cylindrical golden yellow hammer head across upper right, peach orange ends and a single simple pale star on the visible side, chunky grape-purple grip.
+Bottom center: smooth puffy aqua shield badge tapering to a soft down point with a single raised buttermilk yellow five pointed star in the center, thick white-mint rim, no ornament.
+Bottom right: a cute chunky little Korean barrel drum, coral pink sides, two rounded ivory rims, simple blue and pink taegeuk swirl emblem on the cream drumhead facing camera, a pair of short crossed pale wooden drumsticks with teal and pink round tips across its bottom edge. No tassels.
+Exactly six separated items on full alpha. Render this atlas as one consistent collection.
+```
+
+### art/blossom_chests.png
+
+1774×887 시트를 4열 2행으로 나눴다. 각 나라의 지역 순서대로 열쇠, 새싹, 구름, 초승달, 벚꽃, 수정, 날개, 왕관 상자가 나타난다. 게이지와 안내창, 수령창은 모두 `blossom_chest()`를 쓴다.
+
+```text
+Use case: stylized-concept. Make one polished production sprite sheet PNG with TRUE TRANSPARENT alpha background for a Korean casual mobile board game. Aspect ratio 2:1 landscape, 2048 by 1024. Exactly EIGHT separate closed treasure chests, ONE in each evenly spaced square cell of an INVISIBLE 4 columns by 2 rows grid. Each row has FOUR, no more and no less. Top row centers at 12.5, 37.5, 62.5, 87.5 percent x, y 25 percent. Same x centers in bottom row y 75 percent. All items of equal scale, occupy 80 percent of the cell side, surrounded by a consistent clear margin of empty transparent pixels. No overlaps, do NOT draw grid, no floating elements. No text, no numerals, no background or floor, no cast shadows.
+These are eight evolving levels of the same collectible reward chest from the blossom festival, each with a unique silhouette, and a distinct signature motif clearly recognizable at 36 pixels. Style: cute tidy contemporary Korean game icons, tactile, soft matte clay and satin vinyl, super rounded forms like marshmallows, entirely 3D with broad smooth highlights upper left, ambient occlusion between parts, cheerful juicy colors, extremely clear silhouette. Keep each design simple and chunky, BIG motifs, minimal details, no hard outlines. Like a collection of premium little designer toys. All face the viewer with a subtle 3/4 view showing a little right side and slightly from above. Lids stay fully closed. Each chest has a plump rounded rectangular base and domed lid with raised bands and a central lock or clasp. Progress from humble to royal, bottom right grandest of all. Attached decorations only.
+TOP ROW left to right:
+1. Compact simple coral-red round top chest with two buttery yellow straps and a plain pale yellow curved horizontal trim. Simple, no large emblem.
+2. Mint green rounded treasure chest with cream bands, a big green leaf-shaped lock and a sprout of two cute little green leaves growing from the lid.
+3. Sky-blue chest with puffy white cloud-like trim, yellow star-shaped clasp, small white cloud on top, slightly taller.
+4. Grape and lavender purple chest with contrasting pale lilac bands, a large golden crescent-moon clasp and two little cat ears sticking up from its rounded lid.
+BOTTOM ROW left to right:
+5. Bright candy-pink chest with creamy scalloped trim, a large raised five-petal pale pink cherry blossom clasp with a golden center, two small green leaves and a blossom attached to the lid.
+6. Deep peacock teal chest with bold warm yellow frame, mint jade faceted hexagonal lock, chunky emerald crystals sprouting on top, a jewel treasure chest.
+7. Periwinkle blue chest with ivory bands, a large ice-blue heart clasp and two puffy white angel wings opening upward on the sides.
+8. The final grand royal golden chest: chunky honey gold and sunny yellow domed lid, rich violet base, a BIG pink five-petal sakura clasp and an unmistakable three-point gold crown on top with one pink jewel. Crown physically attached to its lid.
+Keep the designs bold, not busy. No scattered stars, no ribbons or swirls, no filigree, no text. A single cohesive atlas of exactly 8 round soft toy treasure chests, arranged evenly, with transparent gutters.
+```
+
 ## 0.5.8 호리 앱 아이콘
 
 시작 화면과 기존 아이콘을 참고해 내장 ImageGen으로 [호리 원본](tools/launcher/hori.png)을 만들었다. [고도 프로젝트와 안드로이드 기본 아이콘](art/icon.png)은 512×512 크기다. 적응형 아이콘에는 432×432 크기의 [호리](art/adaptive.png)와 [하늘 배경](art/sky.svg)을 쓴다. 단색 테마는 [별도로 그린 실루엣](tools/launcher/themed.svg)을 [단색 아이콘](art/mono.png)으로 변환했다.

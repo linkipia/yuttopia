@@ -10,6 +10,8 @@ const LATIN=preload("res://fonts/lilitaone-LilitaOne-Regular.ttf")
 const HILLS=["res://art/cities.png","res://art/us.png","res://art/jp.png","res://art/cn.png","res://art/fr.png","res://art/gb.png","res://art/de.png","res://art/br.png","res://art/id.png","res://art/mx.png","res://art/th.png","res://art/ph.png"]
 const SKY_ROWS=[[0,341,663,959,1254],[0,345,644,944,1254],[0,337,654,953,1254],[0,314,627,940,1254],[0,340,654,958,1254],[0,313,627,940,1254],[0,332,645,946,1254],[0,313,627,940,1254],[0,313,627,940,1254],[0,313,627,940,1254],[0,313,627,940,1254],[0,313,627,940,1254]]
 const WORLD=preload("res://art/world.png")
+const FESTIVAL=preload("res://art/festival.png")
+const BLOSSOM_CHESTS=preload("res://art/blossom_chests.png")
 const GLOBE=preload("res://art/globe.png")
 const VILLAGE_ICON=[4,34,35,36,43,44,45,46,47,48,49,50]
 const SONGS=["res://audio/festival.ogg","res://audio/us.ogg","res://audio/jp.ogg","res://audio/cn.ogg","res://audio/fr.ogg","res://audio/gb.ogg","res://audio/de.ogg","res://audio/br.ogg","res://audio/id.ogg","res://audio/mx.ogg","res://audio/th.ogg","res://audio/ph.ogg"]
@@ -45,6 +47,7 @@ var H=1280.0
 var top=0.0
 var foot=0.0
 var icons=[]
+var blossom_start:int
 var music=AudioStreamPlayer.new()
 var clock=0.0
 var _last_sfx=0
@@ -87,16 +90,15 @@ func setup(testing):
 		a.region=Rect2(xs[col]+2,ys[row],xs[col+1]-xs[col]-4,ys[row+1]-ys[row]-2)
 		a.filter_clip=true
 		icons.append(a)
-	for i in 9:
+	# Preserve landmark IDs 34–36 and the six festival item IDs 37–42.
+	for i in 3:
 		var a=AtlasTexture.new()
 		a.atlas=WORLD
 		var xs=[0,416,832,1254]
-		var ys=[0,435,812,1254]
-		var col=i%3
-		var row=i/3
-		a.region=Rect2(xs[col]+3,ys[row]+3,xs[col+1]-xs[col]-6,ys[row+1]-ys[row]-6)
+		a.region=Rect2(xs[i]+3,3,xs[i+1]-xs[i]-6,429)
 		a.filter_clip=true
 		icons.append(a)
+	append_icon_grid(FESTIVAL,3,2)
 	for i in 9:
 		var a=AtlasTexture.new()
 		a.atlas=GLOBE
@@ -109,16 +111,13 @@ func setup(testing):
 		icons.append(a)
 	# Sprite coordinates were authored on 1254px sheets. Keep the same crops at import sizes.
 	for sprite in icons:
-		if sprite.atlas==SHEET:continue
+		if sprite.atlas==SHEET or sprite.atlas==FESTIVAL:continue
 		var factor=sprite.atlas.get_width()/1254.0
 		sprite.region=Rect2(sprite.region.position*factor,sprite.region.size*factor)
 	for sheet in [preload("res://art/spirits0.png"),preload("res://art/spirits1.png")]:
-		for i in 6:
-			var a=AtlasTexture.new()
-			a.atlas=sheet
-			a.region=Rect2((i%3)*512+3,(i/3)*512+3,506,506)
-			a.filter_clip=true
-			icons.append(a)
+		append_icon_grid(sheet,3,2)
+	blossom_start=icons.size()
+	append_icon_grid(BLOSSOM_CHESTS,4,2)
 	add_child(sky)
 	sky.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sky.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -134,6 +133,19 @@ func setup(testing):
 		add_child(a)
 		tracks.append(a)
 	start_music()
+
+func append_icon_grid(sheet:Texture2D,columns:int,rows:int):
+	var cell=sheet.get_size()/Vector2(columns,rows)
+	for row in rows:
+		for col in columns:
+			var a=AtlasTexture.new()
+			a.atlas=sheet
+			a.region=Rect2(Vector2(col,row)*cell,cell).grow(-3)
+			a.filter_clip=true
+			icons.append(a)
+
+func blossom_chest():
+	return blossom_start+d.stage
 
 func layout():
 	var s=get_viewport_rect().size
