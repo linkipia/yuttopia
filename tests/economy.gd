@@ -50,9 +50,9 @@ func _initialize():
 		assert(durations.size()==120)
 		total+=g.city_cost(stage)
 		var base=g.board_pay(100)
-		assert(base>prior)
+		assert(base>prior and base*2==g.visit_pay(100))
 		prior=base
 		print("stage ",stage+1," cost ",g.city_cost(stage)," base ",base," x1 moves Q1/median/Q3 ",[durations[30],durations[60],durations[90]])
-	assert(total==1283240 and g.city_cost(0)==8240 and g.city_cost(7)==408000)
+	assert(total==1882863 and g.city_cost(0)==9888 and g.city_cost(7)==632400)
 	print("Cost total ",total)
 	quit()

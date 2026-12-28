@@ -14,6 +14,7 @@ func check():
 	ui.d.sfx=false
 	await create_timer(0.52).timeout
 	assert(ui.section=="home")
+	assert(ui.music.playing and ui.music.stream.resource_path==ui.TITLE_MUSIC and ui.music.stream.loop)
 	assert(ui.game.choose_language(0,0))
 	ui.home()
 	await ui.snap(stem)
@@ -28,6 +29,7 @@ func check():
 	await ui.tap_point(357,ui.H-132)
 	assert(ui.section=="board" and ui.d.lang==1 and ui.d.country==1)
 	await ui.snap(stem+"-board")
+	assert(ui.music.playing and ui.music.stream.resource_path==ui.SONGS[1])
 	ui.top=67
 	ui.foot=45
 	ui.home()

@@ -15,6 +15,8 @@ var area
 var h
 var source=""
 var source_index=-1
+var pass_scroll:ScrollContainer
+const PASS_ROW=104
 
 func setup(parent):
 	ui=parent
@@ -32,7 +34,7 @@ func show_store(index=-1):
 	if index>=0:page=index
 	shop.cancel()
 	ui.reset_page("shop")
-	ui.grad(ui.world,-420,-230,1560,ui.H+510,"2abfd3","123464")
+	ui.paint("landscape")
 	ui.nav()
 	ui.topbar()
 	var y=ui.top+127
@@ -41,7 +43,9 @@ func show_store(index=-1):
 	ui.label(ui.world,t("윷토피아 상점","Yutopia Shop"),145,y+5,323,70,38,PALE,BLUE,4)
 	ui.panel(ui.world,474,y+14,199,52,"d64460",23,"ffe7aa",2)
 	ui.label(ui.world,t("테스트 전용","TEST ONLY"),475,y+12,197,54,25,"ffffff")
-	y+=98
+	# Leave a window onto the current city while keeping room for the goods on short screens.
+	var skyline=clampf(54+(ui.H-1280-ui.top-ui.foot)*0.54,0,236)
+	y+=98+skyline
 	var title=[t("윷 충전","Throws"),t("신수 꾸미기","Outfits"),t("패키지","Bundles"),t("여행패스","Pass")]
 	for i in 4:
 		var q=ui.group(ui.world,26+i*169,y,161,72)
@@ -146,11 +150,10 @@ func description(kind,i):
 		"spirit":return t("신수 포함  ·  획득 즉시 동행해요","Spirit included  •  Joins you right away")
 		"skin":return t("의상을 입고 바로 동행해요","Unlock and equip the costume")
 		"pack":
-			var offer=Market.PACKS[i]
-			var line=t("윷 %d개","%d throws")%offer[3]
-			if offer[4]>0:line+=t("  ·  방문권 %d장","  •  %d visits")%offer[4]
-			if offer[5]>=0:line+="\n"+(t("중복 의상 대신 신수 별 5개","5 stars for duplicate outfit") if d.outfits[offer[5]] else game.text(Market.STYLES[offer[5]]))
-			return line
+			var items=Market.PACKS[i][3]
+			var parts=[]
+			for key in items:parts.append(shop.item_name(key)+" +"+str(items[key]))
+			return "  ·  ".join(parts)
 		"pass":return t("시즌 1 보너스 개방  ·  1회 구매","Unlock Season 1 rewards  •  One time")
 		"ad":return t("확인하면 바로 보상을 받아요","Confirm to collect your reward")
 	return ""
@@ -161,48 +164,81 @@ func art(kind,i):
 		"charge":return 30 if i<2 else 31
 		"spirit":return ui.portrait(i)
 		"skin":return 25+i
-		"pack":return [25,16,26][i]
+		"pack":return [30,6,31][i]
 		"pass":return 32
 		"ad":return 33
 	return 30
 
 func bundles():
-	var step=h/3
-	for i in 3:
+	var step=h/Market.PACKS.size()
+	for i in Market.PACKS.size():
 		var q=ui.group(area,25,i*step,670,step-14)
 		var mid=(step-14)/2
 		var taken=i in d.packs
 		ui.panel(q,0,0,670,step-14,["0a747e","552f92","923754"][i],32,"ffd878",5,6)
 		ui.panel(q,14,mid-93,183,186,["9feddb","cca5ff","ffc865"][i],29)
 		ui.icon(q,art("pack",i),18,mid-89,173)
-		ui.label(q,details("pack",i),213,mid-107,438,56,35,PALE,BLUE,4,0)
-		ui.label(q,description("pack",i),213,mid-52,438,78,26,PAPER,"",0,0)
-		ui.action(q,t("구매 완료","Owned") if taken else won(shop.price("pack",i)),209,mid+36,427,74,checkout.bind("pack",i),"gray" if taken else "orange",31)
+		ui.label(q,details("pack",i),212,mid-minf(mid-6,111),438,44,33,PALE,BLUE,4,0)
+		var items=Market.PACKS[i][3]
+		var j=0
+		for key in items:
+			var tile=ui.group(q,211+147*j,mid-40,139,79)
+			ui.panel(tile,0,0,139,79,"10214488",17)
+			ui.label(tile,shop.item_name(key),4,1,131,31,22,PAPER)
+			ui.icon(tile,Market.ICONS[key],9,32,43)
+			ui.label(tile,"+"+str(items[key]),52,30,81,45,27 if key=="energy" else 32,"ffffff")
+			j+=1
+		ui.action(q,t("구매 완료","Owned") if taken else won(shop.price("pack",i)),210,mid+46,435,minf(72,mid-54),checkout.bind("pack",i),"gray" if taken else "orange",31)
 
 func pass_track():
 	ui.panel(area,25,0,670,166,"563891",28,"ffe16f",4,5)
 	ui.icon(area,32,38,8,157)
 	ui.label(area,t("시즌 1  ·  세계 여행","Season 1  •  World Tour"),201,10,465,53,34,PALE,BLUE,4)
-	ui.meter(area,216,67,440,41,d.tour_points/100.0,"%s / 100"%ui.countstr(mini(100,d.tour_points)),"3add8a")
+	var goal=Market.TIERS.back()[0]
+	ui.meter(area,216,67,440,41,float(d.tour_points)/goal,"%d / %d"%[mini(goal,d.tour_points),goal],"3add8a")
 	ui.label(area,t("이동할 때마다 선택한 배수만큼 점수 획득","Each move earns points equal to the multiplier"),192,115,485,41,22,PAPER)
-	var step=(h-350)/5
-	ui.panel(area,25,180,670,step*5+55,PAPER,27,"ffc446",4,5)
+	ui.panel(area,25,180,670,h-295,PAPER,27,"ffc446",4,5)
 	for j in 3:
-		ui.label(area,[t("점수","Goal"),t("무료","Free"),t("패스 보너스","Pass bonus")][j],[45,190,415][j],186,[115,216,246][j],47,27,BLUE)
-	for i in 5:
-		var y=236+step*i
-		var done=d.tour_points>=Market.GOALS[i]
-		ui.panel(area,42,y,127,step-8,JADE if done else "dbbf93",16)
-		ui.label(area,str(Market.GOALS[i]),45,y,121,step-9,29,"ffffff",BLUE,3)
-		var key=Market.PRIZES[i][0]
+		ui.label(area,[t("점수","Goal"),t("무료","Free"),t("패스 보너스","Pass bonus")][j],[43,183,414][j],186,[115,216,236][j],47,27,BLUE)
+	var previous=pass_scroll.scroll_vertical if is_instance_valid(pass_scroll) else -1
+	pass_scroll=ui.place(area,ScrollContainer.new(),40,236,638,h-363)
+	pass_scroll.mouse_filter=Control.MOUSE_FILTER_STOP
+	pass_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	var bar=pass_scroll.get_v_scroll_bar()
+	bar.custom_minimum_size.x=17
+	for part in ["scroll","grabber","grabber_highlight","grabber_pressed"]:
+		var style=StyleBoxFlat.new()
+		style.bg_color=Color("e8cd9c" if part=="scroll" else JADE)
+		style.set_corner_radius_all(8)
+		bar.add_theme_stylebox_override(part,style)
+	var rows=ui.group(pass_scroll)
+	rows.custom_minimum_size=Vector2(616,PASS_ROW*Market.TIERS.size()-8)
+	rows.mouse_filter=Control.MOUSE_FILTER_STOP
+	rows.gui_input.connect(drag_pass)
+	var current=0
+	for i in Market.TIERS.size():
+		var tier=Market.TIERS[i]
+		var y=PASS_ROW*i
+		var done=d.tour_points>=tier[0]
+		if done:current=i
+		ui.panel(rows,0,y,127,PASS_ROW-8,JADE if done else "dbbf93",16)
+		ui.label(rows,str(tier[0]),3,y,121,PASS_ROW-8,29,"ffffff",BLUE,3)
 		for k in 2:
-			var x=181+242*k
+			var x=139+242*k
 			var claimed=d.claimed_tiers.has(2*i+k)
-			ui.panel(area,x,y,226,step-8,"fae5bc" if k==0 else "ffce80",16)
-			ui.icon(area,Market.ICONS[key],x+16,y+(step-67)/2,59)
-			ui.label(area,t("수령","Done") if claimed else "+"+str(Market.PRIZES[i][1+k]),x+90,y,120,step-8,29,JADE if claimed else INK)
+			ui.panel(rows,x,y,226,PASS_ROW-8,"fae5bc" if k==0 else "ffce80",16)
+			ui.icon(rows,Market.ICONS[tier[1]],x+16,y+(PASS_ROW-67)/2.0,59)
+			ui.label(rows,t("수령","Done") if claimed else "+"+str(tier[2+k]),x+90,y,120,PASS_ROW-8,29,JADE if claimed else INK)
+	# The vertical range is available after the container's first layout.
+	pass_scroll.set_deferred("scroll_vertical",previous if previous>=0 else maxi(0,current-1)*PASS_ROW)
 	ui.action(area,t("모두 받기","Claim all"),26,h-103,258,88,claim_pass,"green",31)
 	ui.action(area,t("패스 보유 중","Pass active") if d.gold_pass else won(Market.PASS_COST)+t("  패스","  Pass"),294,h-103,398,88,checkout.bind("pass",0),"gray" if d.gold_pass else "orange",31,32)
+
+func drag_pass(event):
+	if event is InputEventScreenDrag:
+		pass_scroll.scroll_vertical-=roundi(event.relative.y)
+	elif event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_LEFT and event.device!=InputEvent.DEVICE_ID_EMULATION:
+		pass_scroll.scroll_vertical-=roundi(event.relative.y)
 
 func claim_pass():
 	var items=shop.claim_all()
@@ -284,14 +320,10 @@ func confirm(id):
 	if kind=="spirit":note=t("동행 신수를 변경했어요","Companion updated")
 	elif kind=="rename":note=t("닉네임 변경 완료","Nickname updated")
 	elif kind=="skin":note=t("의상을 입고 동행 중이에요","Equipped as your companion")
-	elif kind=="pack":note=description_after_pack(i)
+	elif kind=="pack":note=description("pack",i)
 	elif kind=="pass":note=t("패스에서 보상을 받아 보세요","Claim your unlocked pass rewards")
 	elif kind=="ad" and i>0:note=t("게임에 바로 반영했어요","Added to your game")
 	ui.label(p,note,24,441,576,91,29,JADE)
 	ui.action(p,t("좋아요!","Done"),110,568,404,101,ui.spirit.bind(i) if kind=="spirit" else ui.dismiss,"green",40)
 	ui.sfx("win",1.14,-5)
 	ui.burst(Vector2(360,ui.H/2-115),13,20)
-
-func description_after_pack(i):
-	var bundle=Market.PACKS[i]
-	return t("윷 +%d   ·   현재 %s개","Throws +%d   •   Balance %s")%[bundle[3],ui.countstr(d.energy)]

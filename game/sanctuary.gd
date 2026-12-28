@@ -118,7 +118,7 @@ func detail(i):
 
 func go_to(c):
 	if c==d.country:ui.atlas()
-	else:ui.destination_tab(c)
+	else:ui.destination_tab(c,true)
 
 func homecoming():
 	var c=d.country

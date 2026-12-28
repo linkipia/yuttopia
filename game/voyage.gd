@@ -2,15 +2,23 @@ extends RefCounted
 ## Serializable local game state. Only legal actions are applied. A throw survives a restart.
 const SLOT = "user://voyage_1.save"
 const DIAGS = [[5,20,21,22,23,24,15],[10,25,26,22,27,28,0]]
-const BLOOMS = [2,7,12,17,21,26]
-const LUCK = [4,9,14,19,23,27]
-const CHESTS = [6,13,22,28]
+# Each stop has its own fixed layout so saved throws and previews always agree.
+const BOARDS=[
+	{"sticks":[4,14,27],"blooms":[2,7,12,17,21,26],"chests":[6,13,22,28],"tolls":[9]},
+	{"sticks":[6,12,23],"blooms":[1,7,14,19,20,27],"chests":[4,9,16,22],"tolls":[13]},
+	{"sticks":[2,16,25],"blooms":[4,6,11,17,22,28],"chests":[7,12,19,24],"tolls":[14,21]},
+	{"sticks":[7,17,24],"blooms":[2,9,13,16,21,26],"chests":[4,11,20,27],"tolls":[12,23]},
+	{"sticks":[9,21],"blooms":[4,6,13,17,23,28],"chests":[2,12,19,22],"tolls":[7,16,25]},
+	{"sticks":[12,28],"blooms":[1,7,11,19,22,24],"chests":[4,9,14,26],"tolls":[6,17,20]},
+	{"sticks":[4,25],"blooms":[2,9,12,16,20,27],"chests":[6,13,17,23],"tolls":[7,14,26,28]},
+	{"sticks":[14,23],"blooms":[1,6,12,19,21,26],"chests":[4,9,16,22],"tolls":[7,13,17,27]}]
+const PARADE_THROWS=3
 const COATS = ["ffad35","ff7cac","fa5c41","54a2ff"]
 const GOALS = [5,2,1,1,1]
 const PAY = [150,250,300,250,400]
 const Region = preload("res://game/regions.gd")
 const Locale=preload("res://game/locale.gd")
-const ROUTE={"flowers":0,"pending":-1,"free":0,"turn_rate":1,"mask":0,"stage":0,"build":[0,0,0,0,1],"finished":false,"lots":[],"slots":[0,4,11,16],"via":[-1,-1,-1,-1],"foes":[3,8,18],"banked":0,"income":0}
+const ROUTE={"flowers":0,"pending":-1,"free":0,"turn_rate":1,"mask":0,"stage":0,"build":[0,0,0,0,1],"finished":false,"lots":[],"foes":[3,8,18],"banked":0,"income":0}
 const LOOT=[180,420,1000]
 const MINIGAMES=["vault","wheel","drum","hammer"]
 const WHEEL=[2,0,1,0,1,0,1,0]
@@ -225,6 +233,12 @@ func switch_country(index,language_change=false):
 	var next=data.journeys.get(index,ROUTE).duplicate(true)
 	data.journeys.erase(index)
 	for field in ROUTE:data[field]=next.get(field,ROUTE[field])
+	# Keep the initial tutorial setup when choosing a language before the first game.
+	if not language_change or data.intro!=Intro.WELCOME:
+		data.slots=[0,0,0,0]
+		data.via=[-1,-1,-1,-1]
+		# A saved Back Do turns into Do when no runner can go backwards.
+		if data.pending==0:data.pending=1
 	if data.income==0:data.income=int(Time.get_unix_time_from_system())
 	data.country=index
 	if not language_change:save()
@@ -246,8 +260,21 @@ func city_cost(stage):
 func board_pay(base,stage=-1):
 	return floori(base*Region.BOARD_PAY[data.stage if stage<0 else stage]/100.0)
 
+func visit_pay(base):
+	return floori(base*Region.VISIT_PAY[data.stage]/100.0)
+
+func tiles():
+	return BOARDS[data.stage]
+
+func is_toll(p):
+	# Only a visible arrow charges the player. Captures and stacks take priority.
+	return p in tiles().tolls and p not in data.foes and p not in data.slots
+
+func toll_cost():
+	return mini(data.coins,board_pay(100)*data.turn_rate)
+
 func price_at(stage,i,tier):
-	var base=(100+40*i+tier*80)*Region.COST[stage]
+	var base=roundi((100+40*i+tier*80)*Region.COST[stage])
 	return base-floori(base*power(8)/100.0)
 
 func destination(i):
@@ -307,7 +334,6 @@ func claim(i):
 	if i<0 or i>=5 or data.claimed[i] or data.quests[i]<GOALS[i]:return false
 	data.claimed[i]=true
 	data.coins+=mission_reward(i)
-	data.energy+=1
 	save()
 	return true
 
@@ -460,6 +486,8 @@ func move(i,shortcut):
 	var path=route(i,shortcut)
 	var g=group(i)
 	var p=path.steps.back()
+	var board=tiles()
+	var toll=is_toll(p)
 	var joined=p!=0 and data.slots.has(p)
 	var rival=data.foes.find(p)
 	for j in g:
@@ -482,14 +510,15 @@ func move(i,shortcut):
 			deed=3
 	var petals=1
 	var extra=0
-	if p in BLOOMS:petals+=3+power(2)
+	if p in board.blooms:petals+=3+power(2)
 	var guard=p in GUIDE and data.guards<MAX_GUARD
 	if guard:data.guards+=1
-	if p in LUCK:extra+=1
-	if p in CHESTS:coins+=230
+	if p in board.sticks:extra+=1
+	if p in board.chests:coins+=230
 	if path.lap:
 		data.laps+=g.size()
 		data.quests[4]+=g.size()
+		petals+=3
 		coins+=boosted(420,4)
 		extra+=power(1)
 		data.passes+=1
@@ -511,7 +540,7 @@ func move(i,shortcut):
 		var next=rng.randi_range(1,28)
 		while data.foes.has(next) or data.slots.has(next):next=rng.randi_range(1,28)
 		data.foes[rival]=next
-	if p in CHESTS and rival==-1:
+	if p in board.chests and rival==-1:
 		data.puzzle=[0,0,3,3,14,14]
 		for j in range(5,0,-1):
 			var k=rng.randi_range(0,j)
@@ -520,18 +549,21 @@ func move(i,shortcut):
 			data.puzzle[k]=a
 		data.tries=5
 		data.found=[]
-	coins=board_pay(coins*mult)
-	coins=boosted(coins,0)
-	if mult>1:coins=boosted(coins,6)
-	if p>=20:coins=boosted(coins,9)
-	coins*=data.turn_rate
+	if toll:
+		coins=-toll_cost()
+	else:
+		coins=board_pay(coins*mult)
+		coins=boosted(coins,0)
+		if mult>1:coins=boosted(coins,6)
+		if p>=20:coins=boosted(coins,9)
+		coins*=data.turn_rate
 	data.tour_points+=data.turn_rate
 	if joined and group(i).size()==4:
 		data.royals+=1
 		data.parade=board_pay(1500)*data.turn_rate
 		data.coins+=data.parade
 		data.stars+=4
-		data.energy+=10
+		data.energy+=PARADE_THROWS
 	data.coins+=coins
 	data.energy+=extra
 	data.flowers+=petals*mult
@@ -543,7 +575,7 @@ func move(i,shortcut):
 			if can_counter():retaliate(int(Time.get_unix_time_from_system()))
 			else:data.counter=1
 	save()
-	return {"p":p,"deed":deed,"path":path.steps,"g":g,"mult":mult,"coins":coins,"extra":extra,"rival":rival,"joined":joined,"lap":path.lap,"petals":petals*mult,"guard":guard}
+	return {"p":p,"deed":deed,"path":path.steps,"g":g,"mult":mult,"coins":coins,"toll":toll,"extra":extra,"rival":rival,"joined":joined,"lap":path.lap,"petals":petals*mult,"guard":guard}
 
 func locked():
 	return data.pending!=-1 or data.raid!=-1 or not data.puzzle.is_empty() or data.parade>0 or not data.notice.is_empty()
@@ -694,7 +726,7 @@ func pick_rival():
 	var levels=[]
 	for i in 5:levels.append(rng.randi_range(2,5))
 	# The amount shown is in the same coins as the award, including any multiplier.
-	var balance=payout(maxi(LOOT.max(),attack_base(levels.max(),3)))+board_pay(rng.randi_range(550,8900))
+	var balance=payout(maxi(LOOT.max(),attack_base(levels.max(),3)))+visit_pay(rng.randi_range(550,8900))
 	data.npc={"nick":nick,"city":city,"spirit":spirit,"build":levels,"gold":balance,
 		"last_seen":int(Time.get_unix_time_from_system())-rng.randi_range(3600,172799)}
 	var shields=shuffled([0,1,2,3,4]).slice(0,2)
@@ -828,7 +860,7 @@ func inspect(i):
 
 func payout(base):
 	var e=data.encounter
-	var money=board_pay(base)*(2 if e.bonus else 1)
+	var money=visit_pay(base)*(2 if e.bonus else 1)
 	money=boosted(money,3)
 	return money*e.get("rate",1)
 

@@ -33,7 +33,7 @@ func _initialize():
 			for k in range(1,7):
 				win=game.open_safe((a+k)%12)
 				if d.raid<0:break
-			verify(win.money==game.board_pay(game.LOOT[win.detail]) and game.open_safe(2).is_empty(),"Vault paid once")
+			verify(win.money==game.visit_pay(game.LOOT[win.detail]) and game.open_safe(2).is_empty(),"Vault paid once")
 		else:
 			verify(game.mission("inspect") and game.open_safe(0).is_empty(),"Only inspection")
 			verify(e.hint in e.shields and e.shields.size()==2,"One shield shown")
@@ -85,8 +85,10 @@ func _initialize():
 	d.slots=[1,1,1,0]
 	d.foes=[11,12,13]
 	d.pending=1
+	var prior_energy=d.energy
 	var payout=game.move(3,false)
-	verify(d.royals==1 and d.parade==1200 and payout.mult==5 and payout.coins==468,"Stack, white tiger, royal parade")
+	verify(d.energy==prior_energy+3,"Royal parade gives three throws")
+	verify(d.royals==1 and d.parade==600 and payout.mult==5 and payout.coins==234,"Stack, white tiger, royal parade")
 	game.acknowledge()
 	game.accompany(2)
 	d.pending=1
@@ -96,7 +98,7 @@ func _initialize():
 	d.slots=[19,19,19,19]
 	d.pending=2
 	payout=game.move(0,false)
-	verify(payout.extra==3 and d.passes==1 and d.laps==4,"Azure dragon, one pass per crossing")
+	verify(payout.extra==3 and d.passes==1 and d.laps==4 and payout.petals==20,"Four runners, five times the lap blooms, one pass per crossing")
 	if not d.notice.is_empty():game.acknowledge()
 	d.coins=99999999
 	for c in 8:

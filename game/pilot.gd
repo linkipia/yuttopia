@@ -129,11 +129,14 @@ func finish():
 	ui.icon(p,ui.portrait(d.companion),213,139,198)
 	ui.label(p,game.text(MODES[mode])+t("    ·    %d턴","    •    %d turns")%turns,25,333,574,61,33,BLUE)
 	ui.label(p,t("남은 윷 %s개   ·   최소 %s개","%s throws left   •   Reserve %s")%[ui.countstr(d.energy),ui.countstr(reserve)],22,404,580,53,29,INK)
-	ui.label(p,t("획득 엽전   +%s냥","Coins earned   +%s")%ui.countstr(d.coins-begin_coins),24,466,576,60,35,"007a66")
+	var net=d.coins-begin_coins
+	var change=("−" if net<0 else "+")+ui.countstr(absi(net))
+	ui.label(p,change+t("냥"," coins"),24,466,576,60,35,"cb3b42" if net<0 else "007a66")
 	ui.action(p,t("확인","Done"),134,557,356,97,ui.dismiss,"green",39)
 
 func decide():
 	var best=[]
+	var board=game.tiles()
 	var high=-999999999
 	for i in 4:
 		var friends=game.group(i)
@@ -141,7 +144,7 @@ func decide():
 			var path=game.route(i,shortcut)
 			var end=path.steps.back()
 			var stack=game.group(d.slots.find(end)).size() if end!=0 and end in d.slots else 0
-			var prize=60*int(path.lap)+73*int(end in d.foes)+46*int(end in game.CHESTS)+26*int(end in game.LUCK)+11*int(end in game.BLOOMS)
+			var prize=60*int(path.lap)+73*int(end in d.foes)+46*int(end in board.chests)+26*int(end in board.sticks)+11*int(end in board.blooms)
 			if end in game.GUIDE and d.guards<game.MAX_GUARD:prize+=21
 			var score=prize+int(shortcut)
 			match mode:
@@ -155,6 +158,7 @@ func decide():
 					score-=low*1000+i*10
 				2:score+=stack*300+1000*int(stack>0)+friends.size()*90
 				3:score=(prize+45)*game.multiplier(friends.size()+stack)
+			if game.is_toll(end):score-=10000
 			if score>high:
 				high=score
 				best=[i,shortcut,path.lap]

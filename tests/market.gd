@@ -43,11 +43,22 @@ func _initialize():
 		verify(s.confirm(s.offer("skin",i)) and d.outfits[i] and d.beasts[i]>0 and d.companion==i and d.worn[i],"Skin and companion")
 		verify(s.offer("skin",i)<0 and s.equip(i,false) and not d.worn[i],"No duplicate skin, can remove")
 		verify(s.equip(i,true) and d.worn[i],"Can re-equip")
-	for i in 3:
-		var before=d.energy
-		var stars=d.stars
-		verify(s.confirm(s.offer("pack",i)) and s.offer("pack",i)==-1,"Single purchase pack")
-		verify(d.energy-before==Shop.PACKS[i][3] and d.stars==stars+5*int(i!=1),"Pack contents")
+	for owned in [false,true]:
+		var run=Run.new()
+		run.start(true)
+		var store=Shop.new(run)
+		var profile=run.data
+		if owned:
+			for i in 2:store.confirm(store.offer("skin",i))
+		for i in Shop.PACKS.size():
+			var before=profile.duplicate(true)
+			var order=store.offer("pack",i)
+			verify(store.confirm(order) and not store.confirm(order) and store.offer("pack",i)==-1,"Single purchase pack")
+			var items=Shop.PACKS[i][3]
+			for key in ["energy","stars","passes"]:
+				verify(items[key]>0 and profile[key]==before[key]+items[key],"Pack contents "+key)
+			for key in ["beasts","outfits","worn","companion"]:
+				verify(profile[key]==before[key],"Packs leave spirit state unchanged")
 	verify(s.offer("ad",3)==-1 and s.offer("invalid",0)==-1,"No empty requests")
 	for i in 3:
 		var prior=d[Shop.ADS[i]]
@@ -64,6 +75,16 @@ func _initialize():
 	verify(s.confirm(s.offer("pass",0)) and s.offer("pass",0)==-1,"One premium pass")
 	earned=s.claim_all()
 	verify(earned=={"stars":9,"passes":3,"energy":28} and s.claim_all().is_empty(),"Premium path backfill")
+	verify(Shop.TIERS.back()[0]==300 and d.claimed_tiers.size()==10,"Old pass claims retained")
+	for i in range(5,Shop.TIERS.size()):
+		var tier=Shop.TIERS[i]
+		d.tour_points=tier[0]-1
+		verify(s.claim_all().is_empty(),"Next tier locked")
+		d.tour_points+=1
+		earned=s.claim_all()
+		verify(earned.size()==1 and earned[tier[1]]==tier[2]+tier[3] and s.claim_all().is_empty(),"New tier paid once")
+	d.tour_points=500
+	verify(s.claim_all().is_empty() and d.claimed_tiers.size()==2*Shop.TIERS.size(),"No repeat past the end")
 	for rate in Run.RATES:
 		g=Run.new()
 		g.start(true)
@@ -71,7 +92,7 @@ func _initialize():
 		d.energy=rate+5
 		verify(not g.set_rate(-5) and g.set_rate(rate) and not g.toss(6),"Stop at reserve")
 		verify(g.toss(5) and d.energy==5 and not g.set_rate(1),"Rate frozen")
-		verify(g.move(0,false).coins==96*rate and d.tour_points==rate,"Move coins and event points")
+		verify(g.move(0,false).coins==48*rate and d.tour_points==rate,"Move coins and event points")
 		d.rotation=["vault"]
 		g.mission("raid")
 		var vault=d.encounter.vault
@@ -79,7 +100,7 @@ func _initialize():
 		for k in 7:
 			loot=g.open_safe(k)
 			if d.raid<0:break
-		verify(loot.money==g.board_pay(g.LOOT[loot.detail])*rate,"Visit pays the rate")
+		verify(loot.money==g.visit_pay(g.LOOT[loot.detail])*rate,"Visit pays the rate")
 		verify(g.set_rate(1) and g.toss() and d.turn_rate==rate and d.energy==5,"Free throw retains rate")
 		g=Run.new()
 		g.start(true)
@@ -100,6 +121,15 @@ func _initialize():
 		ai.mode=mode
 		ai.moves=[4,4,4,0]
 		verify(ai.decide()[0]==[0,3,2,1][mode],"Distinct strategy "+str(mode))
+	# Two steps from the first fork in region 7. The outer route charges a toll.
+	d.stage=6
+	d.slots=[5,5,5,5]
+	d.foes=[3,8,18]
+	d.pending=2
+	for mode in 4:
+		ai.mode=mode
+		verify(ai.decide()[1],"Avoid toll via shortcut "+str(mode))
+	d.stage=0
 	# Stress all paths, including backward moves and four-runner groups.
 	for mode in 4:
 		ai.mode=mode

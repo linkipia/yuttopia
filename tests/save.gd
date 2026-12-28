@@ -78,7 +78,7 @@ func _initialize():
 	guardian.move(3,false)
 	var royal=Session.new()
 	royal.start()
-	assert(royal.data.parade==7500 and royal.data.royals==1 and not royal.toss())
+	assert(royal.data.parade==3750 and royal.data.royals==1 and not royal.toss())
 	var total=royal.data.coins
 	royal.acknowledge()
 	royal.acknowledge()
@@ -95,6 +95,8 @@ func _initialize():
 	assert(shop.confirm(shop.offer("charge",1)))
 	assert(shop.confirm(shop.offer("skin",1)))
 	assert(shop.confirm(shop.offer("pass",0)))
+	previous.data.tour_points=300
+	previous.data.claimed_tiers=range(10)
 	previous.data.reserve=5
 	previous.data.strategy=2
 	previous.data.free=0
@@ -104,7 +106,11 @@ func _initialize():
 	var details=reloaded.data
 	assert(details.worn[1] and details.companion==1 and details.gold_pass)
 	assert(details.energy==172 and details.turn_rate==10 and details.pending==3)
-	assert(details.strategy==2 and details.reserve==5 and reloaded.move(0,false).coins==880)
+	assert(details.strategy==2 and details.reserve==5 and reloaded.move(0,false).coins==440)
+	shop=preload("res://game/market.gd").new(reloaded)
+	assert(details.tour_points==310 and details.claimed_tiers==range(10))
+	assert(shop.claim_all()=={"stars":32,"passes":17,"energy":94})
+	assert(details.claimed_tiers.size()==30 and shop.claim_all().is_empty())
 	# Old selections and free throws in a different country must also respect 10x.
 	var high=Session.new()
 	high.start(true)
@@ -126,7 +132,7 @@ func _initialize():
 	capped.data.raid=-1
 	capped.data.encounter={}
 	assert(capped.switch_country(0) and capped.toss() and capped.data.turn_rate==10 and capped.data.energy==37)
-	assert(capped.move(0,false).coins==960)
+	assert(capped.move(0,false).coins==480)
 	print("Resume OK: v0.1 to v0.4, active events, clothing, store, reserve and capped rates")
 	quit()
 

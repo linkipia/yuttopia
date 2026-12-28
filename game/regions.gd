@@ -8,11 +8,12 @@ const CAPITALS=[3,6,7,7,7,7,7,4,7,7,7,7]
 
 static func is_capital(city):
 	return city%PER==CAPITALS[city/PER]
-const COST=[1,3,7,12,18,26,36,48]
+const COST=[1.2,3.75,9.1,16.2,25.2,37.7,54.0,74.4]
 # Percentage of the original x1 base award, applied before the chosen throw rate.
-const BOARD_PAY=[80,160,240,360,500,640,840,1040]
+const BOARD_PAY=[40,80,120,180,250,320,420,520]
+const VISIT_PAY=[80,160,240,360,500,640,840,1040]
 const BLOOM_GOALS=[10,12,15,18,21,24,27,30]
-const BLOOM_GOLD=[300,700,1200,2200,3500,5200,7600,11000]
+const BLOOM_GOLD=[150,350,600,1100,1750,2600,3800,5500]
 const TERRAIN=[0,1,2,3,4,5,6,7,1,4,3,0,7,6,0,7,0,6,0,2,1,4,7,6,0,7,6,4,5,1,3,6,
 	7,4,0,7,2,1,7,0,4,0,2,6,1,6,2,7,1,0,1,3,1,0,2,0,2,1,0,2,0,4,0,7,2,0,4,1,2,2,0,0,2,0,2,0,0,4,2,0,2,0,7,4,1,7,2,3,0,2,2,0,4,7,2,6]
 const NAMES=[

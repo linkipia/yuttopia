@@ -1,6 +1,7 @@
 extends RefCounted
 const STRIPES=["fc5167","ff9837","30bbf8","8155ec","ff6aa7","05c899","6170fb","f59e15"]
 const V=preload("res://game/voyage.gd")
+const TOLL_ICON=72
 static func spot(i:int)->Vector3:
 	if i<20:
 		var t=(i%5)/5.0
@@ -9,12 +10,14 @@ static func spot(i:int)->Vector3:
 	var path=V.DIAGS[0 if i<=24 else 1]
 	return spot(path.front()).lerp(spot(path.back()),path.find(i)/6.0)
 
-static func mark(i):
+static func mark(i,stage):
+	var board=V.BOARDS[stage]
 	if i==0:return 4
 	if i in V.GUIDE:return 18
-	if i in V.CHESTS:return 2
-	if i in V.BLOOMS:return 3
-	if i in V.LUCK:return 1
+	if i in board.tolls:return TOLL_ICON
+	if i in board.chests:return 2
+	if i in board.blooms:return 3
+	if i in board.sticks:return 1
 	return 0
 
 static func district(i):

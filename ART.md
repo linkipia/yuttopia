@@ -4,6 +4,22 @@
 
 윷판, 말, 윷가락, 건물은 tools/sculpt.gd와 tools/bake.gd에서 생성한 Godot 3D 메시다. 표정, 귀, 머플러는 모델에 포함된다. 게임판에서 보이는 칸의 보상 문양은 3D 위에 배치한 스프라이트다.
 
+## 여행 비행기와 통행료
+
+내장 ImageGen으로 두 개의 투명 PNG를 제작했다. 비행기는 `art/icon.png`의 호리를 참고했다. 구름 두 종류와 비행기는 각기 다른 경로로 움직인다. 통행료 아이콘은 작은 칸에서도 화살표가 보이도록 빨간색으로 구분했다.
+
+### art/flight.png
+
+Create a square transparent PNG game sprite atlas with three clearly separated cutout objects on alpha. Use the attached icon only as a reference for the pilot mascot's exact face, colors, style and polished soft 3D look. No icon background! Layout: ONE big horizontal airplane occupying the upper 62% across the sheet, then a completely transparent horizontal gutter 6%, then TWO distinct small cloud sprites side by side on the bottom row with a wide clear vertical gap between them. No element touches any other or canvas edges.
+
+The top sprite is a beautiful premium, round, chubby vintage toy biplane flying to the RIGHT. A 3/4 side view with right-facing propeller, seeing the front and near side, level flight seen slightly from above. Glossy bright cherry-red fuselage and wings with cream trim, golden yellow nose and hub, tiny undercarriage wheels, a white star on the tail. Two stacked wings with clean struts, a subtle translucent spinning propeller at its right end, no motion lines outside the propeller. The happy orange chibi tiger pilot from the reference is popping out of the open cockpit wearing the same blue and gold goggles up on forehead with tiny paws and a long turquoise scarf blowing back towards the left. No sticks. Clearly visible adorable smiling tiger face. Sharp elegant stylized 3D mobile game render, soft studio lighting, vibrant happy colors.
+
+Bottom two sprites ONLY: two different isolated soft, thick, white cumulus cloud banks, one broad with many plump lobes and one tall and round, each like a cluster of fluffy cotton candy, very soft cool pale blue shading at the base and white sunlit tops with a little warm cream edge lighting, same high-end stylized 3D illustration quality, no faces. No scenery, no text, no shadows behind sprites, no ground, no icons or borders, no extra sparkles or trails. Leave wide transparent margins between sprites so they can be cut out separately.
+
+### art/toll.png
+
+Game UI sprite, a SINGLE extremely readable negative coin reward icon for a friendly polished toy-like 3D Korean mobile board game. Exactly one cut-out symbol on true transparent background, square canvas. Make a large bold puffy coral-red DOWN arrow, pointing straight DOWN at six o'clock, rounded chunky sides, with a bright golden yellow traditional Korean cash coin OVERLAPPING its top middle. The gold coin is circular and has a single distinctive inset SQUARE HOLE in the middle that reveals the red arrow underneath. The coin is large, centered in the top half and occupying 60% of the image width. The thick vivid cherry red downward-pointing arrow head is large and wide, filling the entire bottom half. A small glint on the gold rim, smooth bevels and subtle specular highlights like molded vinyl. Front view, straight on, no tilt. Two clear graphic shapes, very simple, high contrast for reading at 32 pixels on cream white, no outline. Optimize silhouette and negative space, no fine details. Tight crop with 5 percent clear padding on all sides. No base, no cast shadow, no other objects, no background, no text, no numbers, no faces, no lettering, no dollar sign.
+
 ## 미니게임 보물과 벚꽃 상자
 
 내장 ImageGen으로 투명 PNG 두 장을 만들었다. 기존 엽전, 일일 선물, 짝 맞추기 상자는 `art/icons.png`를 그대로 쓴다.

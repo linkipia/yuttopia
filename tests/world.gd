@@ -89,10 +89,29 @@ func check_world():
 	ui.destination_tab(10)
 	await create_timer(0.91).timeout
 	assert(ui.music.stream.loop and ui.music.stream.resource_path==ui.SONGS[10] and ui.music.playing)
+	ui.open_countries()
+	await create_timer(0.25).timeout
+	for card in ui.country_menu.get_children():
+		if card.get_meta("country",-1)==0:
+			await ui.tap_point(22+card.position.x+90,ui.top+236+card.position.y+80)
+			break
+	assert(ui.busy and d.country==0 and ui.music.volume_db < -12.5)
+	ui.destination_tab(6,true)
+	ui.back()
+	assert(d.country==0 and ui.section=="map")
+	while ui.busy:await process_frame
+	await create_timer(0.15).timeout
+	assert(ui.music.playing and ui.music.stream.resource_path==ui.SONGS[0])
+	assert(ui.root_ui.get_child_count()==3 and is_equal_approx(ui.music.volume_db,-12.5))
+	ui.destination_tab(0,true)
+	assert(not ui.busy)
 	d.music=false
+	d.sfx=false
+	d.fast=true
 	ui.start_music()
-	ui.destination_tab(4)
-	await create_timer(0.73).timeout
+	var before_mute=ui._last_sfx
+	await ui.destination_tab(4,true)
+	assert(d.country==4 and ui._last_sfx==before_mute and not ui.busy)
 	assert(not ui.music.playing and ui.music.stream==null)
 	d.coins=3000
 	for c in 12:

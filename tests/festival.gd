@@ -48,7 +48,7 @@ func test():
 					await ui.festival.listen()
 					await ui.festival.tap(beats[1])
 					await ui.festival.tap(beats[2])
-					assert(d.coins-before==g.board_pay(1000))
+					assert(d.coins-before==g.visit_pay(1000))
 				"hammer":await ui.festival.strike()
 			assert(ui.modal=="reward")
 			ui.play()
@@ -62,7 +62,7 @@ func test():
 				"hammer":
 					assert(g.strike(-1).is_empty())
 					g.strike(d.encounter.center)
-					assert(d.coins-before==g.board_pay(1000))
+					assert(d.coins-before==g.visit_pay(1000))
 		assert(d.raid==-1 and d.coins-before in [144,336,800] and g.spin_wheel().is_empty() and g.strike(0.5).is_empty() and g.tap_drum(0).is_empty())
 	assert(d.passes==20 and d.visits==40)
 	print("40 visits, 10 shuffled sets, UI play, resume, no repeat, payout once OK")

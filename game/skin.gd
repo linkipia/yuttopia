@@ -15,13 +15,17 @@ const BLOSSOM_CHESTS=preload("res://art/blossom_chests.png")
 const GLOBE=preload("res://art/globe.png")
 const VILLAGE_ICON=[4,34,35,36,43,44,45,46,47,48,49,50]
 const SONGS=["res://audio/festival.ogg","res://audio/us.ogg","res://audio/jp.ogg","res://audio/cn.ogg","res://audio/fr.ogg","res://audio/gb.ogg","res://audio/de.ogg","res://audio/br.ogg","res://audio/id.ogg","res://audio/mx.ogg","res://audio/th.ogg","res://audio/ph.ogg"]
+const TITLE_MUSIC="res://audio/title.ogg"
 var fade_music:Tween
 const LEGENDS=preload("res://art/legends.png")
 const MARKET=preload("res://art/market.png")
 const Region=preload("res://game/regions.gd")
 const GRASS=Region.LAND
 const HORIZON=Region.WATER
-const Sounds={"tap":preload("res://audio/tap.wav"),"hop":preload("res://audio/hop.wav"),"cast":preload("res://audio/cast.wav"),"coin":preload("res://audio/coin.wav"),"win":preload("res://audio/win.wav"),"spark":preload("res://audio/spark.wav")}
+const Sounds={"tap":preload("res://audio/tap.wav"),"hop":preload("res://audio/hop.wav"),"cast":preload("res://audio/cast.wav"),
+	"coin":preload("res://audio/coin.wav"),"win":preload("res://audio/win.wav"),"spark":preload("res://audio/spark.wav"),
+	"yut_hit":preload("res://audio/yut_hit.wav"),"yut_bonus":preload("res://audio/yut_bonus.wav"),
+	"flight":preload("res://audio/flight.ogg")}
 const INK="422037"
 const BLUE="11365b"
 const JADE="009f90"
@@ -118,6 +122,7 @@ func setup(testing):
 		append_icon_grid(sheet,3,2)
 	blossom_start=icons.size()
 	append_icon_grid(BLOSSOM_CHESTS,4,2)
+	icons.append(preload("res://art/toll.png"))
 	add_child(sky)
 	sky.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sky.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -132,7 +137,6 @@ func setup(testing):
 		var a=AudioStreamPlayer.new()
 		add_child(a)
 		tracks.append(a)
-	start_music()
 
 func append_icon_grid(sheet:Texture2D,columns:int,rows:int):
 	var cell=sheet.get_size()/Vector2(columns,rows)
@@ -190,7 +194,7 @@ func scenery(i):
 	tex.filter_clip=true
 	return tex
 
-func paint(key):
+func paint(key,city=-1):
 	if key=="cover":
 		sky.texture=load("res://art/cover.png")
 		sky.visible=false
@@ -221,7 +225,7 @@ func paint(key):
 		return
 	sky.texture=null
 	sky.visible=false
-	var i=game.lvl()
+	var i=game.lvl() if city<0 else city
 	var background=group(world)
 	var y=top+314+(H-1280-top-foot)*0.521
 	grad(background,-620,-320,1960,342+H,GRASS[i],HORIZON[i])
@@ -240,14 +244,14 @@ func paint(key):
 	grad(background,0,y-37,720,45,GRASS[i]+"00",GRASS[i])
 	grad(background,0,y+7,720,H-y-5,GRASS[i],HORIZON[i])
 
-func start_music():
+func start_music(title=false,fade_in=0.36):
 	if soundless:return
 	if fade_music and fade_music.is_valid():fade_music.kill()
 	if not d.music:
 		music.stop()
 		music.stream=null
 		return
-	var song=load(SONGS[d.country])
+	var song=load(TITLE_MUSIC if title else SONGS[d.country])
 	song.loop=true
 	fade_music=create_tween()
 	if music.playing and music.stream!=song:
@@ -257,7 +261,7 @@ func start_music():
 			music.volume_db=-42.0
 			music.stream=song
 			music.play())
-	fade_music.tween_property(music,"volume_db",-12.5,0.36)
+	fade_music.tween_property(music,"volume_db",-12.5,fade_in)
 
 func sfx(key,rate=1.0,db=-3.0):
 	if not d.sfx or soundless:return

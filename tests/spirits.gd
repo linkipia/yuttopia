@@ -94,7 +94,7 @@ func check_effect(g,i,n):
 	d.pending=1
 	d.lots=[]
 	match i:
-		0:assert(g.move(0,false).coins==72+floori(72*n/10.0))
+		0:assert(g.move(0,false).coins==36+floori(36*n/10.0))
 		1:
 			d.slots[0]=19
 			assert(g.move(0,false).extra==n)
@@ -109,10 +109,10 @@ func check_effect(g,i,n):
 			assert(g.move(0,false).coins==g.board_pay(510+84*n))
 		5:
 			d.flowers=g.flower_goal()
-			assert(g.flower_gift()==300+45*n)
+			assert(g.flower_gift()==150+floori(22.5*n))
 		6:
 			d.slots[1]=1
-			assert(g.move(0,false).coins==144+floori(144*n/5.0))
+			assert(g.move(0,false).coins==72+floori(72*n/5.0))
 		7:
 			d.gift=false
 			var before=d.coins
@@ -121,10 +121,10 @@ func check_effect(g,i,n):
 			d.coins=1000
 			d.build[0]=0
 			var before=d.coins
-			assert(g.buy(0) and before-d.coins==100-n)
+			assert(g.buy(0) and before-d.coins==120-floori(1.2*n))
 		9:
 			d.slots[0]=5
-			assert(g.move(0,true).coins==72+floori(72*n/5.0))
+			assert(g.move(0,true).coins==36+floori(36*n/5.0))
 		10:
 			d.foes[0]=1
 			d.quiet=1
@@ -137,7 +137,7 @@ func check_effect(g,i,n):
 		12:
 			d.puzzle=[1,1,2,2,3,3]
 			d.tries=1
-			assert(g.pair(0,1)==240+36*n)
+			assert(g.pair(0,1)==120+18*n)
 		13:
 			d.claimed[0]=false
 			d.quests[0]=5

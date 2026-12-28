@@ -104,7 +104,7 @@ func prepare(g,sheet):
 		landmark.scale=Vector3.ONE*(0.49 if kind in ["bridge","cable","redbridge","gate","tower","spire","golden","greatwall","liberty","tokyo"] else 0.57)
 	for i in 29:
 		var p=Track.spot(i)
-		var iconic=Track.mark(i)
+		var iconic=Track.mark(i,g.data.stage)
 		var diameter=1.18 if i==22 else 0.81 if i in [0,5,10,15] else (0.81 if iconic==0 else 0.91)
 		if Track.district(i)>=0:
 			deeds[i]=mesh("deed",p-Track.inland(i)*0.525+Vector3.UP*0.484)
@@ -122,20 +122,21 @@ func sync():
 	var d=game.data
 	active.clear()
 	royal.visible=false
+	var waiting=d.slots.count(0)
+	var seat=0
 	for i in 4:
 		var p=d.slots[i]
 		var n=pieces[i]
 		n.visible=game.group(i)[0]==i
 		var count=game.group(i).size()
 		n.position=Track.spot(p)+Vector3.UP*0.454
-		# Multiple runners at home are kept separate until they enter the course.
-		if p==0:
-			var home=[]
-			for k in 4:
-				if d.slots[k]==0:home.append(k)
-			n.position.x-=float(home.find(i))*0.456
-			n.position.z+=float(home.find(i))*0.097
 		n.scale=Vector3.ONE*(0.816+count*0.079)
+		# Share the home tile in two rows without stacking or covering tile 19.
+		if p==0 and waiting>1:
+			n.scale=Vector3.ONE*(0.59 if waiting==2 else 0.53)
+			n.position.x+=0.0 if waiting==3 and seat==2 else (seat%2-0.5)*0.88
+			if waiting>2:n.position.z+=(seat/2-0.5)*0.91
+			seat+=1
 		n.rotation_degrees.y=-n.position.x*2.48
 		if n.visible:active.append(i)
 		if n.visible and count==4:

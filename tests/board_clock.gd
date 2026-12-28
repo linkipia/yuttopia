@@ -8,6 +8,20 @@ func _initialize():
 	call_deferred("test")
 
 func test():
+	var winter=Time.get_unix_time_from_datetime_string("2026-12-28T07:31:00")
+	var summer=Time.get_unix_time_from_datetime_string("2026-07-01T07:31:00")
+	assert(Main.CityClock.local_time(0,winter).hour==16)
+	assert(Main.CityClock.local_time(64,winter).hour==15)
+	assert(Main.CityClock.local_time(71,winter).hour==14)
+	assert(Main.CityClock.local_time(9,winter).hour==23)
+	assert(Main.CityClock.local_time(9,summer).hour==0)
+	assert(Main.CityClock.local_time(59,winter).hour==3)
+	assert(Main.CityClock.local_time(77,winter).hour==2)
+	for item in [[15,"2026-03-08T07:00:00",-5,-4],[8,"2026-11-01T09:00:00",-7,-8],
+			[47,"2026-03-29T01:00:00",0,1],[39,"2026-10-25T01:00:00",2,1]]:
+		var boundary=Time.get_unix_time_from_datetime_string(item[1])
+		assert(Main.CityClock.offset(item[0],boundary-1)==item[2])
+		assert(Main.CityClock.offset(item[0],boundary)==item[3])
 	assert(Main.clock_text(0,0)=="AM 12:00")
 	assert(Main.clock_text(9,32)=="AM 09:32")
 	assert(Main.clock_text(11,59)=="AM 11:59")
@@ -20,6 +34,8 @@ func test():
 	var d=ui.d
 	g.demo=true
 	d.intro=g.Intro.DONE
+	d.pending=-1
+	d.country=1
 	d.starter_country=d.country
 	d.music=false
 	d.sfx=false
@@ -32,12 +48,11 @@ func test():
 	ui.play()
 	await create_timer(0.6).timeout
 	var tag="clock-"+str(int(ui.H))
-	var now=Time.get_time_dict_from_system()
 	ui.board_clock.text="--"
 	await create_timer(1.2).timeout
-	now=Time.get_time_dict_from_system()
+	var now=Main.CityClock.local_time(g.lvl(),int(Time.get_unix_time_from_system()))
 	assert(ui.board_clock.text==Main.clock_text(now.hour,now.minute))
-	print("System time ",ui.board_clock.text," layout ",ui.H)
+	print("Destination time ",ui.board_clock.text," layout ",ui.H)
 	await ui.snap(tag+"-la")
 	ui.board_clock.text=Main.clock_text(9,32)
 	ui.ticked=0
