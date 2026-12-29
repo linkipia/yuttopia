@@ -95,7 +95,7 @@ func outfits():
 	for i in 4:
 		var ht=step-13
 		var q=ui.group(area,25+342*(i%2),102+step*(i/2),328,ht)
-		var equipped=d.worn[i] and d.companion==i
+		var equipped=d.worn[i] and i in d.team
 		ui.panel(q,0,0,328,ht,PAPER,31,"7af8be" if equipped else "ffcf51",5,5)
 		ui.panel(q,10,10,308,ht-163,["86d8e7","ffca54","ffacbc","9ab8fb"][i],22)
 		var sz=minf(ht-159,260)
@@ -118,11 +118,11 @@ func fitting(i,styled=true):
 	ui.bob(suit,i)
 	var desc=game.text(Market.STYLES[i]) if styled else game.text(game.BEASTS[i])
 	ui.label(p,desc,18,502,588,62,40,INK)
-	ui.label(p,t("신수 포함  ·  획득 즉시 동행해요","Spirit included  •  Joins you right away") if d.beasts[i]==0 else t("의상은 신수의 능력치를 바꾸지 않아요","Outfits keep the same spirit ability"),19,565,586,47,26,BLUE)
+	ui.label(p,join_note(i) if d.beasts[i]==0 else t("의상은 신수의 능력치를 바꾸지 않아요","Outfits keep the same spirit ability"),19,565,586,47,26,BLUE)
 	for k in 2:
 		ui.action(p,t("기본 모습","Original") if k==0 else t("특별 의상","Costume"),50+k*269,629,252,77,fitting.bind(i,k==1),"blue" if styled==(k==1) else "gray",29)
 	if d.outfits[i]:
-		ui.action(p,t("입고 동행하기","Equip & join"),81,742,462,104,wear.bind(i,styled),"green",37)
+		ui.action(p,t("입고 동행하기","Equip & join") if i in d.team else t("갈아입기","Change"),81,742,462,104,wear.bind(i,styled),"green",37)
 	else:
 		ui.action(p,won(shop.price("skin",i))+t("  구매","  Buy"),81,742,462,104,checkout.bind("skin",i),"orange",36)
 
@@ -130,7 +130,11 @@ func wear(i,on):
 	if shop.equip(i,on):
 		ui.show_page(ui.section)
 		ui.sfx("spark")
-		ui.toast(t("동행 신수를 변경했어요","Companion updated"),ui.portrait(i))
+		ui.toast(t("동행 신수를 변경했어요","Companion updated") if i in d.team else t("대기 중","Reserve"),ui.portrait(i))
+
+func join_note(i):
+	if d.team.size()==game.TEAM_LIMIT and i not in d.team:return t("도감에서 출전 신수를 교체하세요","Swap spirits in your collection")
+	return t("신수 포함  ·  획득 즉시 동행해요","Spirit included  •  Joins you right away")
 
 func details(kind,i):
 	match kind:
@@ -147,7 +151,7 @@ func description(kind,i):
 	match kind:
 		"rename":return t("닉네임 변경","Change nickname")
 		"charge":return t("충전 후 윷  %s개","Balance after purchase  •  %s")%ui.countstr(d.energy+Market.CHARGES[i][0])
-		"spirit":return t("신수 포함  ·  획득 즉시 동행해요","Spirit included  •  Joins you right away")
+		"spirit":return join_note(i)
 		"skin":return t("의상을 입고 바로 동행해요","Unlock and equip the costume")
 		"pack":
 			var items=Market.PACKS[i][3]
@@ -317,7 +321,8 @@ func confirm(id):
 	ui.icon(p,symbol,197,133,230)
 	ui.label(p,title,20,367,584,65,41,INK)
 	var note=t("현재 윷 %s개","Throws left   %s")%ui.countstr(d.energy)
-	if kind=="spirit":note=t("동행 신수를 변경했어요","Companion updated")
+	if kind in ["spirit","skin"] and i not in d.team:note=join_note(i)
+	elif kind=="spirit":note=t("동행 신수를 변경했어요","Companion updated")
 	elif kind=="rename":note=t("닉네임 변경 완료","Nickname updated")
 	elif kind=="skin":note=t("의상을 입고 동행 중이에요","Equipped as your companion")
 	elif kind=="pack":note=description("pack",i)

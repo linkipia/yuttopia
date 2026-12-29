@@ -20,6 +20,7 @@ func check_targets():
 	d.energy=20
 	d.beasts[3]=10
 	d.companion=3
+	d.team=[3]
 	d.stage=7
 	d.revenge=[0]
 	assert(game.set_rate(10) and game.toss())
@@ -99,6 +100,11 @@ func run():
 	await ui.snap("visit-picked")
 	d.rotation=["vault"]
 	await ui.tap_point(210,mid+315)
+	assert(ui.busy and ui.root_ui.has_node("RaidDive"))
+	ui.mission(1)
+	ui.back()
+	assert(restored().data.encounter==d.encounter and d.passes==3)
+	while ui.busy:await process_frame
 	assert(g.in_round("vault") and not g.find_rival())
 	await ui.snap("visit-vault")
 	var balance=d.coins
@@ -116,6 +122,7 @@ func run():
 	assert(d.passes==2 and d.visits==2)
 	var rival=d.npc.duplicate(true)
 	await ui.tap_point(510,mid+310)
+	while ui.busy:await process_frame
 	assert(d.encounter.mode=="inspect" and not g.find_rival() and ui.inspect_view.city==rival.city)
 	await ui.snap("visit-inspect")
 	var site=0

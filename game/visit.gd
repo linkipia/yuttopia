@@ -7,11 +7,14 @@ const GOLD="ffca49"
 const JADE="008171"
 const HEIGHT=1130
 const STEP=126
+const RaidDive=preload("res://game/raid_dive.gd")
 var ui
 var game
 var d
 var profile
 var actions
+var portraits=[]
+var cloud_sheet:Texture2D
 
 func setup(parent):
 	ui=parent
@@ -22,6 +25,9 @@ func t(ko,en):
 	return game.text([ko,en])
 
 func open():
+	# Keep one texture between the postcard and departure, including rival searches.
+	cloud_sheet=load("res://art/flight.png")
+	portraits.clear()
 	var p=ui.dialog("raid","",HEIGHT,false)
 	profile=ui.group(p,0,0,624,576)
 	actions=ui.group(p,0,0,624,HEIGHT)
@@ -30,7 +36,7 @@ func open():
 	ui.label(actions,t("어떻게 방문할까?","Choose your mission"),32,688,560,65,36,INK)
 	for i in 2:
 		var cell=ui.face(actions,28+287*i,756,279,267,"plum" if i==0 else "blue",34)
-		ui.icon(cell,16+i,57,-9,165)
+		portraits.append(ui.icon(cell,16+i,57,-9,165))
 		ui.label(cell,[t("도깨비 약탈","Goblin raid"),t("암행어사 출두","Royal inspection")][i],12,151,255,54,36,"ffffff",BLUE,5)
 		ui.label(cell,[t("랜덤 놀이  4종","4 random games"),t("건물 선택 후 돌리기","Pick a site & spin")][i],10,204,259,41,24,PALE,BLUE,3)
 		ui.hit(cell,0,0,279,267,ui.mission.bind(i),cell)
@@ -44,6 +50,9 @@ func draw_profile():
 	ui.label(profile,game.rival_title(),134,17,456,96,39,PALE,BLUE,6)
 	ui.panel(profile,24,135,576,431,BLUE,21,GOLD,4,4)
 	ui.postcard(profile,npc.city,npc.build,143,348)
+	if not ui.pilot.active:
+		var clouds=ui.place(profile,RaidDive.new(cloud_sheet),29,143,566,348)
+		clouds.glimpse(0.38 if d.fast else 0.75)
 	var country=npc.city/game.Region.PER
 	ui.panel(profile,39,152,181,50,"102e51ec",23,"ffe499",2)
 	ui.flag(profile,country,51,163,36)
@@ -52,6 +61,33 @@ func draw_profile():
 	ui.panel(profile,320,504,2,42,"5986a1",1)
 	ui.icon(profile,0,335,500,50)
 	ui.label(profile,ui.countstr(npc.gold)+t("냥"," coins"),388,492,196,67,32,PALE,BLUE,3)
+
+func depart(kind):
+	# mission() has already saved the opponent and round. A reload opens it directly.
+	ui.busy=true
+	var origin=-ui.root_ui.position/ui.root_ui.scale
+	var extent=ui.get_viewport_rect().size/ui.root_ui.scale
+	var dive=ui.place(ui.root_ui,RaidDive.new(cloud_sheet),origin.x,origin.y,extent.x,extent.y)
+	var actor=portraits[kind]
+	var rect=actor.get_global_rect()
+	dive.setup(actor.texture,kind==1,dive.get_global_transform().affine_inverse()*rect.get_center(),rect.size.x/ui.root_ui.scale.x)
+	actor.hide()
+	portraits.clear()
+	cloud_sheet=null
+	var duration=0.42 if ui.pilot.active else (0.63 if d.fast else 1.28)
+	ui.sfx("hop",0.85 if kind==0 else 1.24,-6)
+	var trip=dive.create_tween()
+	trip.tween_property(dive,"progress",RaidDive.COVERED,duration*RaidDive.COVERED)
+	trip.tween_callback(ui.raid)
+	trip.tween_property(dive,"progress",RaidDive.REVEAL,duration*(RaidDive.REVEAL-RaidDive.COVERED))
+	trip.tween_callback(ui.sfx.bind("spark",0.96 if kind==0 else 1.26,-5))
+	trip.tween_property(dive,"progress",1.0,duration*(1.0-RaidDive.REVEAL))
+	await trip.finished
+	dive.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	dive.queue_free()
+	ui.busy=false
+	# The drum pattern must be visible from its first beat.
+	if game.in_round("drum"):ui.festival.listen()
 
 func search():
 	if ui.busy or ui.modal!="raid" or not game.find_rival():return

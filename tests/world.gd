@@ -43,7 +43,12 @@ func check_world():
 			d.flowers=g.flower_goal()-1
 			assert(g.flower_gift()==0)
 			d.flowers+=g.flower_goal()+3
-			assert(g.flower_gift()==2*g.flower_reward() and d.flowers==2 and g.flower_gift()==0)
+			var energy=d.energy
+			var gifts=d.gifts
+			assert(g.flower_gift()==g.flower_reward() and d.flowers==g.flower_goal()+2)
+			assert(d.energy==energy+1 and d.gifts==gifts+1)
+			assert(g.flower_gift()==g.flower_reward() and d.flowers==2 and g.flower_gift()==0)
+			assert(d.energy==energy+2 and d.gifts==gifts+2)
 			d.flowers+=g.flower_goal()
 			assert(cost>prior)
 			prior=cost

@@ -63,6 +63,8 @@ func _initialize():
 		token=shop.offer("spirit",i)
 		assert(shop.confirm(token) and not shop.confirm(token) and d.companion==i)
 		assert(shop.offer("spirit",i)<0 and d.beasts[i]==1)
+		# Exercise the new spirit's own move in slot 0.
+		d.team.reverse()
 		for level in range(1,11):
 			assert(g.talent(i)==level and g.power(i)==Game.POWER[i]*level)
 			for lang in Locale.CODES.size():
@@ -77,7 +79,12 @@ func _initialize():
 			d.stars=cost
 			assert(g.evolve(i) and d.stars==0)
 		assert(not g.evolve(i) and d.beasts[i]==10 and g.price(i)==0)
-		assert(g.accompany(0 if i!=0 else 4) and g.power(i)==0)
+		assert(g.accompany(0 if i!=0 else 4) and g.power(i)==Game.POWER[i]*10)
+		g.recruit(8 if i!=8 else 7,false)
+		assert(g.substitute(7 if i!=7 else 8,0)==false)
+		g.recruit(9 if i!=9 else 10,false)
+		g.recruit(12 if i!=12 else 13,false)
+		assert(g.substitute(12 if i!=12 else 13,0) and g.power(i)==0)
 		assert(not g.accompany(-1) and not g.evolve(15) and shop.offer("spirit",15)<0)
 	print("15 purchase paths, 150 gameplay bonus checks, 11 language packs passed")
 	check_guard()
@@ -88,7 +95,7 @@ func _initialize():
 
 func check_effect(g,i,n):
 	var d=g.data
-	d.slots=[0,4,11,16]
+	d.slots=[0,4,0,0]
 	d.foes=[6,8,18]
 	d.via=[-1,-1,-1,-1]
 	d.pending=1
@@ -97,7 +104,8 @@ func check_effect(g,i,n):
 		0:assert(g.move(0,false).coins==36+floori(36*n/10.0))
 		1:
 			d.slots[0]=19
-			assert(g.move(0,false).extra==n)
+			var before=d.energy
+			assert(g.move(0,false).awards[0].amount==n and d.energy==before+n+1)
 		2:
 			d.pending=2
 			assert(g.move(0,false).petals==4+n)
@@ -106,13 +114,16 @@ func check_effect(g,i,n):
 			assert(g.payout(100)==80+16*n)
 		4:
 			d.slots[0]=19
-			assert(g.move(0,false).coins==g.board_pay(510+84*n))
+			var before=d.coins
+			var r=g.move(0,false)
+			assert(r.coins==g.board_pay(510) and d.coins-before==r.coins+g.board_pay(84*n))
 		5:
 			d.flowers=g.flower_goal()
 			assert(g.flower_gift()==150+floori(22.5*n))
 		6:
 			d.slots[1]=1
-			assert(g.move(0,false).coins==72+floori(72*n/5.0))
+			var team_pay=g.boosted(72,0)
+			assert(g.move(0,false).coins==team_pay+floori(team_pay*n/5.0))
 		7:
 			d.gift=false
 			var before=d.coins

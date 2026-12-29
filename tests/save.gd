@@ -50,7 +50,8 @@ func _initialize():
 	var legacy=Session.new()
 	legacy.start()
 	assert(legacy.data.raid==2 and legacy.data.encounter.bonus and legacy.data.coins==5410)
-	assert(legacy.data.build==old.build and legacy.data.stage==4 and legacy.data.slots==old.slots)
+	assert(legacy.data.build==old.build and legacy.data.stage==4 and legacy.data.slots==[7,0,0,0])
+	assert(legacy.data.team==[0] and legacy.data.spirit_ticket)
 	assert(legacy.mission("inspect"))
 	var saved=Session.new()
 	saved.start()
@@ -73,6 +74,7 @@ func _initialize():
 	guardian.start()
 	assert(guardian.data.guards==1 and guardian.data.notice.guarded and guardian.data.companion==1)
 	guardian.acknowledge()
+	guardian.unlock_country(0)
 	guardian.data.slots=[1,1,1,0]
 	guardian.data.pending=1
 	guardian.move(3,false)
@@ -106,7 +108,7 @@ func _initialize():
 	var details=reloaded.data
 	assert(details.worn[1] and details.companion==1 and details.gold_pass)
 	assert(details.energy==172 and details.turn_rate==10 and details.pending==3)
-	assert(details.strategy==2 and details.reserve==5 and reloaded.move(0,false).coins==440)
+	assert(details.strategy==2 and details.reserve==5 and reloaded.move(0,false).coins==520)
 	shop=preload("res://game/market.gd").new(reloaded)
 	assert(details.tour_points==310 and details.claimed_tiers==range(10))
 	assert(shop.claim_all()=={"stars":32,"passes":17,"energy":94})

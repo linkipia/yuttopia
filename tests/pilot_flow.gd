@@ -17,6 +17,7 @@ func test():
 	g.demo=true
 	g.rng.seed=217
 	d=g.data
+	d.intro=g.Intro.DONE
 	d.fast=true
 	ai=ui.pilot
 	ui.play()
@@ -30,7 +31,9 @@ func test():
 	assert(not ai.active and previous==d.turned)
 	print("Stop button passed")
 	for mode in 4:
-		d.slots=[0,4,11,16]
+		if mode>0:g.recruit([4,7,9,5][mode])
+		d.slots=[0,0,0,0]
+		for seat in d.team.size():d.slots[seat]=[0,4,11,16][seat]
 		d.via=[-1,-1,-1,-1]
 		d.foes=[3,8,18]
 		d.turned=0

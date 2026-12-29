@@ -39,9 +39,9 @@ func available(kind,i):
 	match kind:
 		"rename":return d.intro==game.Intro.DONE and d.nickname!="" and i!=d.nickname and game.valid_name(i)
 		"charge":return i in range(CHARGES.size())
-		"spirit":return i in range(game.BEASTS.size()) and d.beasts[i]==0
-		"skin":return i in range(4) and not d.outfits[i]
-		"pack":return i in range(PACKS.size()) and not d.packs.has(i)
+		"spirit":return not game.locked() and i in range(game.BEASTS.size()) and d.beasts[i]==0
+		"skin":return not game.locked() and i in range(4) and not d.outfits[i]
+		"pack":return not game.locked() and i in range(PACKS.size()) and not d.packs.has(i)
 		"pass":return i==0 and not d.gold_pass
 		"ad":return i in range(4) and (i!=2 or d.guards<game.MAX_GUARD) and (i!=3 or game.income()>0)
 	return false
@@ -67,17 +67,16 @@ func cancel():
 	pending={}
 
 func equip(i,on):
-	if i not in range(4) or not d.outfits[i] or d.beasts[i]==0:return false
+	if game.locked() or i not in range(4) or not d.outfits[i] or d.beasts[i]==0:return false
 	d.worn[i]=on
-	d.companion=i
+	game.recruit(i)
 	game.save()
 	return true
 
 func grant_skin(i):
 	d.outfits[i]=true
 	d.worn[i]=true
-	d.companion=i
-	d.beasts[i]=maxi(1,d.beasts[i])
+	game.recruit(i)
 
 func confirm(id):
 	if pending.is_empty() or pending.id!=id:return false
@@ -95,9 +94,7 @@ func confirm(id):
 				d.income=int(Time.get_unix_time_from_system())
 			else:d[ADS[i]]+=ad_value(i)
 		"charge":d.energy+=CHARGES[i][0]
-		"spirit":
-			d.beasts[i]=1
-			d.companion=i
+		"spirit":game.recruit(i)
 		"skin":grant_skin(i)
 		"pack":
 			var items=PACKS[i][3]

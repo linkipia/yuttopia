@@ -59,20 +59,17 @@ func coach(moving):
 	var by=ui.tab_top-201
 	var y=by-222
 	ui.panel(frame,47,y,626,140,BLUE,33,"ffcd52",5,7)
-	ui.icon(frame,8 if moving else 30,64,y+9,118)
+	ui.icon(frame,ui.portrait(d.team[0]) if moving else 30,64,y+9,118)
 	ui.label(frame,t("걸! 세 칸 앞으로","Geol! Move 3 spaces") if moving else t("첫 윷은 무료!","First toss is free!"),190,y+8,459,63,37,PALE)
-	ui.label(frame,t("호리로 주머니를 잡아 보세요","Tap Hori to catch the pouch") if moving else t("아래 버튼을 눌러 윷을 던져요","Tap the button below to toss"),181,y+70,477,53,28,"ffffff")
-	var x=10 if moving else 147
-	var w=175 if moving else 426
+	ui.label(frame,t("신수를 눌러 주머니를 잡아 보세요","Tap your spirit to catch the pouch") if moving else t("아래 버튼을 눌러 윷을 던져요","Tap the button below to toss"),181,y+70,477,53,28,"ffffff")
+	var x=155 if moving else 147
+	var w=410 if moving else 426
 	var ring=ui.panel(frame,x,by+11,w,170 if moving else 141,"fff5c51c",37,"ffe352",7,4)
 	var pulse=ring.create_tween().set_loops()
 	pulse.tween_property(ring,"modulate:a",0.56,0.52)
 	pulse.tween_property(ring,"modulate:a",1.0,0.48)
 	if moving:
-		ui.panel(frame,14,by+22,166,150,"182451",29,"ffe6b4",4,4)
-		ui.panel(frame,20,by+29,154,91,game.COATS[0],21)
-		ui.icon(frame,8,48,by+15,98)
-		ui.label(frame,t("잡기!","Catch!"),18,by+118,157,48,29,PALE,BLUE,5)
+		ui.runner_card(frame,0,by+23,true)
 		ui.hit(frame,x,by+10,w,171,try_move)
 	else:
 		ui.action(frame,t("윷 던지기","TOSS!"),155,by+17,410,125,try_toss,"orange",49,1)
@@ -90,7 +87,7 @@ func try_move():
 func reward():
 	var p=ui.dialog("intro",t("첫 번째 잡기 성공!","First catch!"),978,false)
 	var rows=[
-		[ui.portrait(d.companion),t("신수","Spirits"),t("동행한 신수는 별로 키우면 더 강해져요","Spend stars to strengthen your companion")],
+		[ui.portrait(d.companion),t("신수","Spirits"),t("완주할 때마다 신수의 능력이 발동해요","Each spirit earns a bonus every lap")],
 		[16,t("공격","Attack"),t("원정에서 상대 마을을 공격해 엽전을 얻어요","Visit a rival village and attack for coins")],
 		[18,t("수비","Defense"),t("해태 한 마리가 공격 한 번을 막아 줘요","Each Haetae blocks one attack")]]
 	for j in rows.size():
@@ -102,7 +99,7 @@ func reward():
 		ui.label(p,row[2],176,y+64,397,54,27,BLUE,"",0,0)
 	ui.panel(p,32,608,560,173,"134871",29,"ffc952",4)
 	ui.bob(ui.icon(p,31,56,608,168),0)
-	ui.label(p,t("튜토리얼 완료","Lesson complete"),222,625,337,57,33,PALE)
+	ui.label(p,t("신수 선택권 +1","Spirit ticket +1"),222,625,337,57,33,PALE)
 	ui.label(p,t("윷","Throws")+"  +"+str(game.INTRO_GIFT),218,677,338,85,53,"ffffff",BLUE,5)
 	ui.action(p,t("다음","Next"),83,822,458,103,ui.player_name.edit.bind(true),"green",41)
 
@@ -110,4 +107,4 @@ func finish():
 	ui.board()
 	ui.sfx("win",1.05,-4)
 	ui.burst(Vector2(360,ui.H*0.49),13,25)
-	ui.toast(t("윷","Throws")+"  +"+str(game.INTRO_GIFT),31)
+	ui.sanctuary.ticket_gift()

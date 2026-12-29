@@ -41,7 +41,12 @@ func pat(i,point):
 	ui.sfx("hop",[1.08,1.29,1.17,0.82][i]+0.07*taps,-8)
 	if taps<TAPS:return
 	taps=0
-	var pool=LINES[i]
+	# Use a mix of universal lines plus a species-specific line where it fits.
+	var id=ui.d.team[i]
+	var pool=[LINES[0][1],LINES[1][1],LINES[2][0],LINES[2][2],LINES[3][0],LINES[3][2]]
+	if id in [0,8,10]:pool.append(LINES[0][0])
+	if id in [5,9]:pool.append(LINES[1][2])
+	if id in [5,8,9,10,14]:pool.append(LINES[2][1])
 	var index=randi_range(0,pool.size()-1)
 	if index==previous[i]:index=(index+1)%pool.size()
 	previous[i]=index
@@ -70,7 +75,7 @@ func say(i,point,words):
 		triangle.color=Color(fill if inset else edge)
 		bubble.add_child(triangle)
 	ui.panel(bubble,11,10,59,59,ui.game.COATS[i],30,"ffffff",3)
-	ui.icon(bubble,8+i,14,11,54)
+	ui.icon(bubble,ui.portrait(ui.d.team[i]),14,11,54)
 	ui.label(bubble,words,77,0,w-92,h,31,edge)
 	bubble.pivot_offset=Vector2(tip,tail_y)
 	bubble.scale=Vector2.ONE*0.45

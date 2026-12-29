@@ -61,7 +61,8 @@ func _initialize():
 	verify(not d.notice.guarded and d.notice.amount==20 and d.coins==previous+120 and game.income()==80,"Loss from pending balance only")
 	game.acknowledge()
 	d.pending=1
-	game.move(1,false)
+	d.slots[0]=4
+	game.move(0,false)
 	verify(d.guards==1,"Guard corner")
 	d.guards=3
 	game.gift()
@@ -98,7 +99,7 @@ func _initialize():
 	d.slots=[19,19,19,19]
 	d.pending=2
 	payout=game.move(0,false)
-	verify(payout.extra==3 and d.passes==1 and d.laps==4 and payout.petals==20,"Four runners, five times the lap blooms, one pass per crossing")
+	verify(payout.awards[1].kind=="energy" and payout.awards[1].amount==3 and d.passes==1 and d.laps==4 and payout.petals==20,"Azure dragon, one pass per crossing")
 	if not d.notice.is_empty():game.acknowledge()
 	d.coins=99999999
 	for c in 8:

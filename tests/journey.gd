@@ -20,6 +20,7 @@ func run():
 	d.pending=-1
 	if d.country==10:assert(g.switch_country(1))
 	assert(g.switch_country(10))
+	for id in [1,5,6]:g.recruit(id)
 	d.stage=2
 	d.build=[1,2,1,1,1]
 	d.flowers=13

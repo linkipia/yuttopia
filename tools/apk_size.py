@@ -6,7 +6,7 @@ def group(path):
         return path.split('/')[1]
     if path.startswith('assets/models/'):
         name = path.rsplit('/', 1)[1]
-        return next((s for s in ('place_', 'park','town','board','hero') if name.startswith(s)), 'other models')
+        return next((s for s in ('place_', 'park','town','board','spirit','hero') if name.startswith(s)), 'other models')
     if path.endswith('.ctex'):
         return 'textures'
     if 'ogg' in path or 'wav' in path:

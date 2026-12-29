@@ -26,6 +26,8 @@ func run():
 	d.energy=42
 	d.turned=5
 	d.nickname="Hori24"
+	g.claim_starter()
+	for id in [1,5,14]:g.recruit(id)
 	g.save()
 	ui.play()
 	var tag="phone-" if ui.H>1500 and ui.H<1600 else "test-%d-"%int(ui.H)

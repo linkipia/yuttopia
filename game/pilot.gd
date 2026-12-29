@@ -3,7 +3,7 @@ extends Node
 ## cards this player has already flipped. Never initiates a purchase or an ad.
 const MODES=[["순서대로 완주","Finish in order"],["고르게 이동","Take turns"],["업기 우선","Stack first"],["보상 우선","Chase prizes"]]
 const NOTES=[
-	["호리부터 한 말씩 완주해요","Finish one runner before the next"],
+	["첫 신수부터 차례로 완주해요","Finish one runner before the next"],
 	["가장 적게 움직인 말부터 골라요","Move the least-used runner first"],
 	["같은 칸에 모여 배율을 키워요","Land on friends and increase stacks"],
 	["주머니와 상자, 완주 보상을 노려요","Look for pouches, chests and laps"]]
@@ -63,7 +63,7 @@ func update_options():
 		var cell=ui.group(selector,0,i*100,558,94)
 		var chosen=mode==i
 		ui.panel(cell,0,0,558,94,"0c797c" if chosen else "f7dfb3",23,"ffbf39" if chosen else "ecc488",4 if chosen else 2)
-		ui.icon(cell,[8,5,9,2][i],16,6,80)
+		ui.icon(cell,[ui.portrait(d.team[0]),5,23,2][i],16,6,80)
 		ui.label(cell,game.text(MODES[i]),109,4,369,45,30,PALE if chosen else BLUE,"",0,0)
 		ui.label(cell,game.text(NOTES[i]),108,48,390,39,23,"ffffff" if chosen else INK,"",0,0)
 		ui.panel(cell,497,26,42,42,"fbf4da",21,"ffc442" if chosen else "c99c6b",4)
@@ -138,7 +138,7 @@ func decide():
 	var best=[]
 	var board=game.tiles()
 	var high=-999999999
-	for i in 4:
+	for i in d.team.size():
 		var friends=game.group(i)
 		for shortcut in game.options(i):
 			var path=game.route(i,shortcut)
@@ -149,8 +149,8 @@ func decide():
 			var score=prize+int(shortcut)
 			match mode:
 				0:
-					var distance=4
-					for j in friends:distance=mini(distance,(j-leader+4)%4)
+					var distance=d.team.size()
+					for j in friends:distance=mini(distance,posmod(j-leader,d.team.size()))
 					score+=(-distance*1000)+200*int(shortcut)
 				1:
 					var low=moves[i]
@@ -227,7 +227,7 @@ func _process(delta):
 					stop()
 					return
 				for j in game.group(move[0]):moves[j]+=1
-				if move[2]:leader=(move[0]+1)%4
+				if move[2]:leader=(move[0]+1)%d.team.size()
 				turns+=1
 				memory.clear()
 				ui.move_hero(move[0],move[1])

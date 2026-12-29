@@ -111,6 +111,7 @@ func _initialize():
 	var ai=Pilot.new()
 	g=Run.new()
 	g.start(true)
+	g.unlock_country(0)
 	d=g.data
 	ai.game=g
 	ai.d=d
@@ -135,6 +136,7 @@ func _initialize():
 		ai.mode=mode
 		g=Run.new()
 		g.start(true)
+		for id in range(1,mode+1):g.recruit(id)
 		d=g.data
 		ai.game=g
 		ai.d=d

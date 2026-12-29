@@ -50,6 +50,7 @@ func check_boards():
 						check(result.coins==-g.board_pay(100)*3 and d.coins==9999+result.coins,"Exact toll")
 						check(not g.is_toll(p),"An occupied toll is hidden and free")
 	d.stage=0
+	g.recruit(7)
 	d.slots=[8,8,0,0]
 	d.foes=[3,11,18]
 	d.pending=1
@@ -68,6 +69,9 @@ func _initialize():
 	var g=Match.new()
 	g.start(true)
 	var d=g.data
+	g.claim_starter()
+	g.unlock_country(0)
+	d.slots=[0,4,11,16]
 	check(g.toss() and d.pending==3 and d.energy==11,"First throw")
 	check(not g.toss(),"Can't roll twice")
 	check(g.move(0,false).rival==0 and d.free==1,"First catch")

@@ -45,7 +45,7 @@ func run():
 	ui.play()
 	assert(d.pending==3)
 	check_tabs(true)
-	await ui.tap_point(91,ui.tab_top-110)
+	await ui.tap_point(360,ui.tab_top-110)
 	assert(ui.busy and d.pending==-1)
 	check_tabs(true)
 	while ui.busy:await process_frame

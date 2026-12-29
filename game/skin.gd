@@ -207,7 +207,8 @@ func paint(key,city=-1):
 		backdrop.position.x=(720-720*magnify)/2
 		var shift=maxf((H-1280*magnify)*0.46,top-27.0)
 		backdrop.size=Vector2(720*magnify,H-shift+1)/backdrop.scale
-		backdrop.patch_margin_top=int(sky.texture.get_height()*0.862)
+		# Keep the treasure chest, landmarks and coastline above the stretch area.
+		backdrop.patch_margin_top=int(sky.texture.get_height()*0.89)
 		backdrop.patch_margin_bottom=1
 		backdrop.position.y=shift
 		if shift>0.5:
@@ -258,10 +259,11 @@ func start_music(title=false,fade_in=0.36):
 		fade_music.tween_property(music,"volume_db",-42.0,0.21)
 	if not music.playing or music.stream!=song:
 		fade_music.tween_callback(func():
-			music.volume_db=-42.0
+			music.volume_db=-60.0
 			music.stream=song
 			music.play())
-	fade_music.tween_property(music,"volume_db",-12.5,fade_in)
+	# Shape the incoming beat in amplitude, keeping the target level stable.
+	fade_music.tween_property(music,"volume_linear",db_to_linear(-12.5),fade_in).set_trans(Tween.TRANS_SINE)
 
 func sfx(key,rate=1.0,db=-3.0):
 	if not d.sfx or soundless:return

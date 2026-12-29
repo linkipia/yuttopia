@@ -111,9 +111,9 @@ func prepare(g,sheet):
 			p+=Track.inland(i)*0.178
 		if i in [5,10]:p.z-=0.163
 		marks.append(signpost(iconic,p+Vector3.UP*0.546,diameter))
-	for i in 4:
-		var n=mesh("hero%d"%i)
-		pieces.append(n)
+	for id in g.data.team:
+		var model=id+15 if id<4 and g.data.worn[id] else id
+		pieces.append(mesh("spirit%d"%model))
 	royal=signpost(23,Vector3.ZERO,0.885,-56.0)
 	for i in 3:foes.append(signpost(6,Vector3.ZERO,1.01,-56.0))
 	sync()
@@ -122,9 +122,9 @@ func sync():
 	var d=game.data
 	active.clear()
 	royal.visible=false
-	var waiting=d.slots.count(0)
+	var waiting=d.slots.slice(0,d.team.size()).count(0)
 	var seat=0
-	for i in 4:
+	for i in d.team.size():
 		var p=d.slots[i]
 		var n=pieces[i]
 		n.visible=game.group(i)[0]==i
@@ -144,7 +144,7 @@ func sync():
 			royal.position=n.position+Vector3.UP*2.17+Vector3.FORWARD*0.201
 	for k in deeds:
 		deeds[k].visible=d.lots.has(k)
-	for i in 29:marks[i].visible=not d.slots.has(i) and not d.foes.has(i)
+	for i in 29:marks[i].visible=(waiting==0 if i==0 else not d.slots.has(i)) and not d.foes.has(i)
 	for i in 3:
 		foes[i].position=Track.spot(d.foes[i])+Vector3.UP*0.79
 

@@ -42,8 +42,10 @@ func run():
 	var ui=load("res://game/main.tscn").instantiate()
 	root.add_child(ui)
 	ui.game.demo=true
+	ui.d.intro=ui.game.Intro.DONE
 	ui.d.music=false
 	ui.d.sfx=false
+	ui.start_music()
 	ui.game.choose_language(0,0)
 	ui.home()
 	await create_timer(0.5).timeout
@@ -68,8 +70,9 @@ func run():
 	for k in ui.game.training.duplicate():await ui.tap_point(174+186*k,mid+145)
 	assert(d.guards==3 and d.stars==302 and ui.modal=="guard")
 	ui.dismiss()
+	await create_timer(0.4).timeout
 	await ui.tap_point(73,ui.tab_top-130)
-	assert(ui.modal=="history")
+	assert(ui.modal=="history","After visit tap: "+ui.modal)
 	ui.dismiss()
 	await ui.tap_point(64,65)
 	assert(ui.modal=="collection")
@@ -136,6 +139,9 @@ func run():
 	ui.d.lang=1
 	ui.sanctuary.guard()
 	await ui.snap("spirits-en")
+	ui.music.stop()
+	for channel in ui.tracks:channel.stop()
+	await create_timer(0.32).timeout
 	ui.queue_free()
 	await process_frame
 	await process_frame

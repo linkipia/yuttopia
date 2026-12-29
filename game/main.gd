@@ -258,6 +258,7 @@ func topbar():
 	icon(hud,portrait(d.companion),22,12,90)
 	panel(hud,19,83,98,34,"105771",16,"ffda74",2)
 	label(hud,t("도감","Spirits"),19,81,98,37,22,CREAM,BLUE,2)
+	if d.spirit_ticket and d.beasts.has(0):badge(hud,87,10,36,"!")
 	hit(hud,13,7,101,112,collection)
 	var y=121 if expanded else 33
 	var left=44 if expanded else 140
@@ -442,10 +443,14 @@ func controls():
 		var cta=action(lower,txt,155,by+17,410,125,roll,"orange" if game.affordable() else "green",51,1 if game.affordable() else 33)
 		cta.set_meta("base",cta.position.y)
 		toss_control=cta
-		var info=t("첫 던지기  ·  호리로 주머니를 잡아 봐!","First toss  •  Catch a pouch with Hori!") if d.turned==0 and d.rate==1 else (t("무료 던지기 %d회","%d free throws")%d.free if d.free else t("윷 %d개 사용   ·   보상 ×%d","Cost %d   •   Rewards ×%d")%[d.rate,d.rate])
+		var info=t("무료 던지기 %d회","%d free throws")%d.free if d.free else t("윷 %d개 사용   ·   보상 ×%d","Cost %d   •   Rewards ×%d")%[d.rate,d.rate]
 		if d.free==1:info=t("무료 던지기 1회","One free throw")
 		if not game.affordable():info=t("윷이 부족해요  ·  광고 보고 +5","Need throws?  Watch an ad for +5")
-		label(lower,info,55,by+149,610,38,26,"ffffff",BLUE,5)
+		if d.spirit_ticket and d.beasts.has(0) and not pilot.active:
+			var pick=group(lower,92,by+146,536,47)
+			label(pick,t("신수 1마리 무료 선택","Pick a free spirit")+"   ›",10,0,516,45,30,PALE,BLUE,5)
+			hit(pick,0,-1,536,50,collection,pick)
+		else:label(lower,info,55,by+149,610,38,26,"ffffff",BLUE,5)
 		side_btn(19,by+19,16,t("원정","Visit"),history)
 		if d.passes>0:badge(lower,104,by+19,36,str(mini(99,d.passes)))
 		side_btn(580,by+19,VILLAGE_ICON[d.country],t("상권","Estates"),estate)
@@ -454,43 +459,66 @@ func controls():
 		var steps="−1" if d.pending==0 else "+%d"%d.pending
 		if d.turn_rate>1:steps+="    ×"+str(d.turn_rate)
 		panel(lower,83,by-51,554,63,"123058eb",32,"ffe187",4,4)
-		label(lower,head+"  "+steps+"    "+t("움직일 말을 골라요","Choose a runner"),87,by-49,546,57,32,"fff4be",BLUE,4)
-		for i in 4:
-			var valid=not game.options(i).is_empty()
-			var box=group(lower,15+174*i,by+23,165,151)
-			var color=game.COATS[i]
-			panel(box,0,2,165,149,"182451",29,"fff4b2" if valid else "7e8295",4,5)
-			panel(box,6,7,153,91,color,23)
-			icon(box,8+i,33,-7,98)
-			var caption=t("업힘","Stacked") if game.group(i)[0]!=i else t("대기","Home")
-			if valid:
-				var end=game.route(i,false).steps.back()
-				shine_target(i,end)
-				if game.options(i).size()==2:shine_target(i,game.route(i,true).steps.back())
-				caption=game.text(game.HERO[i])
-				if game.options(i).size()==2:caption=t("길 선택","Fork")
-				elif end in d.foes:caption=t("잡기!","Catch!")
-				elif end==0:caption=t("출발칸","Home") if d.pending==0 else t("완주!","Finish!")
-				elif d.slots.has(end):caption=t("업기!","Stack!")
-				elif game.is_toll(end):
-					icon(box,Track.TOLL_ICON,110,55,54)
-					caption=loss_text(game.toll_cost())
-				else:icon(box,Track.mark(end,d.stage),116,65,43)
-				hit(box,0,0,165,151,choose.bind(i),box)
-			else:box.modulate=Color(0.59,0.61,0.69)
-			label(box,caption,4,98,157,48,29,CREAM if valid else "b4abd1",INK,3)
+		var instruction=t("이동","Move") if d.team.size()==1 else t("움직일 말을 골라요","Choose a runner")
+		label(lower,head+"  "+steps+"    "+instruction,87,by-49,546,57,32,"fff4be",BLUE,4)
+		for i in d.team.size():runner_card(lower,i,by+23)
 	for i in table.active:
-		var small=d.slots[i]==0 and d.slots.count(0)>1
-		var radius=27 if small else 54
-		var point=table.screen(table.pieces[i].position+Vector3.UP*(0.50 if small else 0.84))
+		var piece=table.pieces[i]
+		var point=table.screen(piece.position+Vector3.UP*0.94*piece.scale.y)
+		var radius=clampf(piece.scale.y*57,23,51)
 		var g=game.group(i)
 		if g.size()>1:
 			badge(choice_layer,point.x-69,point.y+4,46,"×%d"%game.multiplier(g.size()),"238755")
 		if d.pending==-1:
 			hit(choice_layer,point.x-radius,point.y-radius,radius*2,radius*2,chatter.pat.bind(i,point),null,false)
 		elif game.options(i).size()>0:
-			panel(choice_layer,point.x-radius,point.y-radius,2*radius,2*radius,"fffed50f",radius,PALE,3 if small else 4)
-			hit(choice_layer,point.x-radius,point.y-radius,2*radius,2*radius,choose.bind(i))
+			panel(choice_layer,point.x-radius,point.y-radius,2*radius,2*radius,"fffed50f",radius,PALE,4)
+			hit(choice_layer,point.x-radius,point.y-radius,radius*2,radius*2,choose.bind(i))
+
+func runner_card(parent,i,y,tutorial=false):
+	var id=d.team[i]
+	var num=d.team.size()
+	var width=[0,388,266,215,165][num]
+	var box=group(parent,360-(num*(width+10)-10)*0.5+i*(width+10),y,width,151)
+	box.name="Runner"+str(i)
+	var valid=not game.options(i).is_empty()
+	var color=game.COATS[i]
+	panel(box,0,2,width,149,"182451",29,"fff4b2" if valid else "7e8295",4,5)
+	var solo=num==1
+	panel(box,6,7,141 if solo else width-12,137 if solo else 91,color,23)
+	icon(box,portrait(id),8 if solo else width*0.5-48,8 if solo else -5,137 if solo else 104)
+	var caption=t("업힘","Stacked") if game.group(i)[0]!=i else t("대기","Home")
+	var title=game.text(game.BEASTS[id])
+	if valid:
+		var end=game.route(i,false).steps.back()
+		if not tutorial:
+			shine_target(i,end)
+			if game.options(i).size()==2:shine_target(i,game.route(i,true).steps.back())
+		caption=title
+		if game.options(i).size()==2:caption=t("길 선택","Fork")
+		elif end in d.foes:caption=t("잡기!","Catch!")
+		elif end==0:caption=t("출발칸","Home") if d.pending==0 else t("완주!","Finish!")
+		elif d.slots.has(end):caption=t("업기!","Stack!")
+		elif game.is_toll(end):
+			icon(box,Track.TOLL_ICON,104 if solo else width-54,100 if solo else 55,49)
+			caption=loss_text(game.toll_cost())
+		else:
+			icon(box,Track.mark(end,d.stage),104 if solo else width-50,103 if solo else 65,43)
+			if solo:caption=t("이동","Move")+"  "+("−1" if d.pending==0 else "+%d"%d.pending)
+		if not tutorial:hit(box,0,0,width,151,choose.bind(i),box)
+	else:box.modulate=Color(0.59,0.61,0.69)
+	if solo:
+		label(box,title,153,10,width-163,61,35,CREAM,INK,3)
+		label(box,caption,153,68,width-163,68,40,PALE,INK,3)
+	else:
+		label(box,caption,4,98,width-8,48,29,CREAM if valid else "b4abd1",INK,3)
+	if solo or num==2:
+		panel(box,8,10,62,33,BLUE,16)
+		label(box,"Lv.%d"%d.beasts[id],8,10,62,33,21,CREAM)
+	else:
+		panel(box,6,8,38,35,BLUE,17,"fff7ce",2)
+		label(box,str(d.beasts[id]),6,8,38,35,21,CREAM)
+	return box
 
 func side_btn(x,y,id,txt,fn):
 	var b=group(lower,x,y,121,134)
@@ -563,7 +591,7 @@ func choose(i):
 		var sub=t("바깥길","Outer road") if j==0 else t("지름길","Shortcut")
 		if pos==22:sub=t("왼쪽 아래","Lower left") if j==0 else t("집으로","To home")
 		var key=6 if to in d.foes else Track.mark(to,d.stage)
-		if to in d.slots and to!=0:key=8+d.slots.find(to)
+		if to in d.slots and to!=0:key=portrait(d.team[d.slots.find(to)])
 		icon(p,key,103+j*285,162,120)
 		if game.is_toll(to):
 			label(p,loss_text(game.toll_cost()),43+j*285,258,255,48,34,"fff5dc","ae183b",7)
@@ -623,12 +651,12 @@ func move_hero(i,shortcut):
 		fall.tween_property(drop,"modulate:a",0.0,seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		fall.chain().tween_callback(drop.queue_free)
 	else:show_move_reward(impact,r)
-	await delay(0.67)
+	await delay(1.54 if r.lap else 0.67)
 	busy=false
 	dismiss()
 	hud_cash.text=countstr(d.coins)
 	hud_energy.text=balance_text()
-	if r.guard:
+	if r.guard or r.awards.any(func(item):return item.kind=="guards"):
 		play()
 	else:
 		draw_gauge()
@@ -643,14 +671,14 @@ func show_move_reward(impact,r):
 	var msg="+"+countstr(r.coins)
 	if r.lap:
 		fly_blooms(impact,r.petals)
-		msg=t("완주! 방문권 +1   ","Lap! Pass +1   ")+msg
+		sanctuary.celebrate(r)
+		return
 	elif r.guard:msg=t("해태 +1   ","Guard +1   ")+msg
 	elif r.joined:msg=t("업기!  ","Stack!  ")+msg
 	elif r.rival!=-1:msg=t("잡았다!  ","Caught!  ")+msg
 	elif r.deed==1:msg=t("새 땅!  ","New lot!  ")+msg
 	elif r.deed==2:msg=t("상권 완성!  ","Color set!  ")+msg
 	elif r.deed==3:msg=t("임대 수익!  ","Rent!  ")+msg
-	if r.lap:msg+="   "+t("신수 별","Stars")+" +%d"%(1+game.power(14))
 	if r.rival!=-1 and d.raid<0:msg+=t("   ·   별 +1","   •   Star +1")
 	if r.extra>0:msg+=t("    윷 +","    Throws +")+str(r.extra)
 	if r.mult*d.turn_rate>1:msg=t("배율 ×","Rate ×")+str(r.mult*d.turn_rate)+"   "+msg
@@ -948,7 +976,7 @@ func open_countries():
 		icon(q,13,50,136,36)
 		label(q,"%d / %d"%[n,Region.PER],88,132,69,44,26,"ffffff" if chosen else BLUE)
 		if done:icon(q,13,157,6,43)
-		elif chosen:icon(q,8,154,4,48)
+		elif chosen:icon(q,portrait(d.companion),154,4,48)
 		hit(q,0,0,209,181,destination_tab.bind(i,true),q)
 	country_menu.pivot_offset=Vector2(338,0)
 	country_menu.scale.y=0.12
@@ -975,7 +1003,7 @@ func atlas():
 		badge(cell,13,13,52,str(k+1),"ed5549" if here else "0c4966")
 		if Region.is_capital(i):capital_mark(cell,263,19)
 		label(cell,game.destination(i),10,step-70,310,54,27,PALE if here else "ffffff",BLUE,4)
-		if done or here:icon(cell,13 if done else 8,241,step-147,77)
+		if done or here:icon(cell,13 if done else portrait(d.companion),241,step-147,77)
 		hit(cell,0,0,330,step-11,preview.bind(i),cell)
 	var note=t("건물 5채를 완성하면 다음 지역이 열려요","Finish five buildings to unlock the next stop.")
 	if d.finished:note=t("일주 완료!  ·  다른 나라로 떠나 보세요","Tour complete!  •  Explore another country")
@@ -1021,7 +1049,7 @@ func journal():
 	for i in 5:
 		var y=182+i*step
 		if i%2==0:panel(sheet,15,y,632,step-4,"f7dfb2",24)
-		icon(sheet,[1,7,6,9,4][i],29,y+step/2-45,91)
+		icon(sheet,[1,7,6,portrait(d.team.back()),4][i],29,y+step/2-45,91)
 		label(sheet,tasks[i],131,y+step/2-52,267,49,31,INK,"",0,0)
 		var goal=game.GOALS[i]
 		meter(sheet,130,y+step/2+4,248,36,float(d.quests[i])/goal,"%d / %d"%[min(d.quests[i],goal),goal])
@@ -1069,8 +1097,7 @@ func raid():
 
 func mission(i):
 	if busy or not game.mission(["raid","inspect"][i]):return
-	sfx("spark",0.96 if i==0 else 1.26)
-	raid()
+	await visit.depart(i)
 
 func jars():
 	jar_nodes.clear()
@@ -1340,21 +1367,26 @@ func reward(title,money,extra=0,art=2):
 	burst(Vector2(360,H*0.5-36),0,32)
 
 func bloom_help():
-	return t("이동하면 한 송이, 꽃 칸이나 완주 때는 네 송이!\n%d송이를 모아 위쪽 상자를 눌러요.","1 bloom per move, 4 on a flower or a lap.\nTap the top chest at %d blooms.")%game.flower_goal()
+	return t("이동하면 한 송이, 꽃 칸이나 완주 때는 네 송이!\n%d송이로 상자 하나를 열면 엽전과 윷 1개!","1 bloom per move, 4 on a flower or a lap.\n%d blooms open 1 chest for coins and +1 throw.")%game.flower_goal()
 
 func flowers():
+	if busy or modal!="":return
 	var goal=game.flower_goal()
-	var ready=game.chests_ready()
-	if ready:
-		var cash=game.flower_gift()
+	var cash=game.flower_gift()
+	if cash:
 		draw_gauge()
-		reward(t("꽃 축제 선물","Blossom bonus")+(" ×%d"%ready if ready>1 else ""),cash,0,blossom_chest())
+		hud_cash.text=countstr(d.coins)
+		hud_energy.text=balance_text()
+		reward(t("꽃 축제 선물","Blossom bonus"),cash,game.CHEST_THROWS,blossom_chest())
 		return
 	var p=dialog("flowers",t("벚꽃 축제","Blossom festival"),648)
 	icon(p,blossom_chest(),203,146,218)
 	meter(p,76,381,472,53,float(d.flowers)/goal,"%d / %d"%[d.flowers,goal],"ff7398")
 	label(p,bloom_help(),21,447,582,94,28,INK)
-	label(p,"+"+countstr(game.flower_reward())+t("냥"," coins"),32,549,560,62,36,JADE)
+	icon(p,0,114,551,57)
+	label(p,"+"+countstr(game.flower_reward()),175,549,152,62,36,JADE,"",0,0)
+	icon(p,1,354,550,60)
+	label(p,"+%d"%game.CHEST_THROWS,416,549,92,62,36,JADE,"",0,0)
 
 func rate_picker():
 	if d.pending>=0 or pilot.active:return
@@ -1451,7 +1483,8 @@ func parade(preview_only=false):
 	var crown=icon(p,23,189,116,246)
 	bob(crown,1)
 	for i in 4:
-		var n=icon(p,8+i,44+133*i,313,143)
+		var n=icon(p,portrait(d.team[i]) if i<d.team.size() else 13,44+133*i,313,143)
+		if i>=d.team.size():n.modulate.a=0.33
 		bob(n,i+1)
 	label(p,t("네 말을 한 칸에 업으면 발동!","Stack all four runners to trigger!") if preview_only else t("네 친구가 다 모였어요!","All four ride together!"),23,493,578,58,34,BLUE)
 	label(p,"+"+countstr(game.board_pay(1500) if preview_only else d.parade)+t("냥   ·   윷 +%d"," coins   •   +%d throws")%game.PARADE_THROWS,24,554,576,71,41,PALE,INK,7)
@@ -1461,12 +1494,18 @@ func parade(preview_only=false):
 	burst(Vector2(360,H/2-173),13,37)
 
 func collection():
+	if turn_in_progress():
+		toast(t("움직일 말을 골라요","Choose a runner"),portrait(d.team[0]))
+		return
 	sanctuary.collection()
 
 func spirit(i):
 	sanctuary.detail(i)
 
 func join(i):
+	if i not in d.team and d.team.size()==game.TEAM_LIMIT and d.beasts[i]>0:
+		sanctuary.swap_picker(i)
+		return
 	if not game.accompany(i):
 		toast(t("먼저 신수를 획득하세요","Unlock this spirit first"),13)
 		return
@@ -1539,7 +1578,7 @@ func flip(i):
 # Settings and the travel handbook
 func profile():
 	var p=dialog("profile",t("여행 기록","Travel record"),736)
-	icon(p,8,194,129,235)
+	icon(p,portrait(d.companion),194,129,235)
 	var names=[t("윷 던지기","Throws"),t("마을 원정","Visits"),t("완주한 말","Laps"),t("왕의 행차","Royal parades")]
 	for i in 4:
 		panel(p,45,367+i*77,534,66,"f5d6ac",21)
@@ -1578,20 +1617,20 @@ func help_page(page=0):
 	var p=dialog("guide",t("윷 여행 안내","How to play"),941)
 	var rows=[
 		[1,t("윷을 던져요","Toss four sticks"),t("도 1칸 · 개 2칸 · 걸 3칸 · 윷 4칸 · 모 5칸\n윷·모는 한 번 더! 빽도는 뒤로 한 칸.","Do 1, Gae 2, Geol 3, Yut 4, Mo 5.\nYut and Mo give a free throw. Back Do −1.")],
-		[8,t("말을 골라요","Choose a runner"),t("오른쪽 아래에서 출발해 반시계로 돌아요.\n위쪽 모서리와 중앙에서 길을 선택해요.","Go counterclockwise from the bottom right.\nChoose a route at top corners and center.")],
-		[9,t("친구를 업어요","Stack friends"),t("같은 칸의 친구와 함께 움직여요.\n둘이면 2배, 셋은 3배, 넷은 보상 5배!","Land on a friend and travel together.\nTwo earn ×2, three ×3, four ×5!")],
+		[portrait(d.team[0]),t("말을 골라요","Choose a runner"),t("오른쪽 아래에서 출발해 반시계로 돌아요.\n위쪽 모서리와 중앙에서 길을 선택해요.","Go counterclockwise from the bottom right.\nChoose a route at top corners and center.")],
+		[portrait(d.team.back()),t("친구를 업어요","Stack friends"),t("같은 칸의 친구와 함께 움직여요.\n둘이면 2배, 셋은 3배, 넷은 보상 5배!","Land on a friend and travel together.\nTwo earn ×2, three ×3, four ×5!")],
 		[6,t("상단 잡기","Catch a rival"),t("보라색 주머니를 잡으면 엽전과 추가 기회!\n첫 던지기는 연습용 걸로 시작해요.","Catch a purple pouch for loot and a free toss!\nYour first tutorial throw is always Geol.")],
 		[3,t("꽃을 모아요","Pick blooms"),bloom_help()],
-		[2,t("보물과 윷","Bonus tiles"),t("상자 칸에서 그림 짝을 찾아 보세요.\n윷 칸에서는 윷 1개, 완주하면 방문권 1장!","Match pairs on chest tiles. Get one extra throw\non stick tiles and a visit pass per lap.")],
+		[2,t("보물과 윷","Bonus tiles"),t("상자 칸은 짝 맞히기, 윷 칸은 윷 1개!\n완주하면 방문권 1장과 윷 1개를 받아요.","Match pairs on chest tiles. Stick tiles give +1 throw.\nEach lap earns a pass and +1 throw.")],
 		[7,t("마을을 키워요","Build your village"),t("건물 다섯 채를 5단계까지 키워요.\n마을 수익은 최대 8시간 동안 쌓여요.","Upgrade five buildings to level 5.\nCollect up to eight hours of income.")],
 		[5,t("새로운 여정","Keep exploring"),t("마을을 완성하면 새 지역이 열려요.\n12개국의 마을 8곳씩을 완성해 보세요.","Finish your village to open a new region.\nExplore 8 villages in each of 12 countries.")],
 		[16,t("원정을 떠나요","Visit a rival"),t("잡기나 방문권으로 원정을 떠나요.\n상대 정보는 기기에서 생성돼요.","Catch a pouch or use a visit pass.\nRival profiles are generated on this device.")],
 		[18,t("해태 수호신","Haetae guards"),t("원정 3턴 뒤 또는 6시간마다 반격이 와요.\n해태 칸과 출석 선물로 3마리까지 모아요.","Counter after 3 moves or every 6 hours.\nGuard tiles and daily gifts fill up to three.")],
-		[19,t("전설의 동물 도감","Spirit collection"),t("원정과 완주로 모은 별로 신수를 키워요.\n왼쪽 위 도감에서 한 마리를 고르세요.","Earn stars from visits and laps to evolve.\nPick one spirit from the top-left collection.")],
+		[portrait(d.companion),t("전설의 동물 도감","Spirit collection"),t("도감에서 최대 4마리까지 출전해요.\n업고 완주하면 모두의 능력이 발동해요!","Field up to 4 spirits from the collection.\nStack them to earn every lap bonus!")],
 		[23,t("왕의 행차","Royal parade"),t("네 말을 업는 순간 엽전과 윷 %d개, 별 4개!\n함께 움직이는 동안 보상이 5배예요.","Stack all four for coins, %d throws and 4 stars!\nMove the group together for ×5 rewards.")%game.PARADE_THROWS],
 		[30,t("윷 배수","Multiplier"),t("던지기 위 ×1로 배수를 바꾸세요.\n이동 엽전과 패스 점수가 함께 늘어요.","Tap ×1 to change how many throws to spend.\nEarn multiplied coins and pass points.")],
-		[8,t("AI 자동 진행","AI play"),t("남길 윷 개수와 성향을 정하세요.\nAI는 원정과 퍼즐도 진행해요.","Choose a reserve and a play style.\nThe AI handles visits and puzzles too.")],
-		[29,t("상점과 신수 옷장","Shop and outfits"),t("의상을 사면 그 신수와 바로 동행해요.\n테스트 결제는 실제 돈이 들지 않아요.","An outfit unlocks its spirit and equips it.\nTest purchases cost no real money.")],
+		[portrait(d.companion),t("AI 자동 진행","AI play"),t("남길 윷 개수와 성향을 정하세요.\nAI는 원정과 퍼즐도 진행해요.","Choose a reserve and a play style.\nThe AI handles visits and puzzles too.")],
+		[29,t("상점과 신수 옷장","Shop and outfits"),t("의상을 사면 해당 신수도 열려요.\n테스트 결제는 실제 돈이 들지 않아요.","An outfit unlocks its spirit and equips it.\nTest purchases cost no real money.")],
 		[33,t("테스트 광고","Test ads"),t("상점에서 보상을 고르고 확인하세요.\n윷이 부족하면 광고 보기를 눌러 보세요.","Choose a shop reward and confirm.\nWhen low on throws, tap Watch ad.")]]
 	for i in 4:
 		var row=rows[i+4*page]
@@ -1936,7 +1975,7 @@ func review():
 	await move_hero(0,false)
 	await snap("raid")
 	d.rotation=["vault"]
-	mission(0)
+	await mission(0)
 	await snap("vault")
 	for i in 7:
 		await pick_safe(i)
@@ -1947,7 +1986,7 @@ func review():
 	history()
 	await snap("visits")
 	dispatch()
-	mission(1)
+	await mission(1)
 	await snap("inspect")
 	choose_target(d.encounter.hint)
 	await snap("reels")
@@ -1963,6 +2002,7 @@ func review():
 	await snap("dragon")
 	evolve(1)
 	await snap("unlocked")
+	game.unlock_country(0)
 	play()
 	d.pending=1
 	d.slots=[1,1,1,0]

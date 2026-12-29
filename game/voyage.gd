@@ -35,6 +35,16 @@ const BEASTS = [
 const MAX_LEVEL=10
 const LEVEL_COST=[0,5,9,12,16,20,25,30,36,43]
 const POWER=[10,1,1,20,20,15,20,30,1,20,60,25,15,20,1]
+const TEAM_LIMIT=4
+const LAP_THROWS=1
+const CHEST_THROWS=1
+# Each finisher contributes once. Coins use the stage and paid throw rate.
+# Flower, star, guard and throw awards are independent of the throw rate.
+const LAP_REWARDS=[
+	["coins",50],["energy",1],["flowers",2],["coins",65],["coins",84],
+	["flowers",3],["coins",40],["coins",70],["stars",1],["flowers",2],
+	["coins",60],["guards",1],["flowers",3],["coins",55],["stars",1]]
+const LAP_ICONS={"coins":0,"energy":1,"flowers":3,"guards":18,"stars":13}
 const NAME_LIMIT=20
 const TRAIN_MIN=3
 const TRAIN_MAX=8
@@ -54,21 +64,21 @@ const MAX_GUARD = 3
 const CAP=20
 const RATES=[1,3,5,10]
 const CAST = [["빽도","Back Do"],["도","Do"],["개","Gae"],["걸","Geol"],["윷","Yut"],["모","Mo"]]
-const HERO = [["호리","Hori"],["달이","Dali"],["루미","Rumi"],["곰이","Gomi"]]
 var data = {
 	"country":START_COUNTRY,"rotation":[],"last_raid":"","quiet":0,"journeys":{},"finished":false,
 	"lang":START_LANGUAGE, "music":true, "sfx":true, "fast":false, "coins":750, "energy":12, "free":0,
 	"rate":1, "turn_rate":1, "outfits":[false,false,false,false], "worn":[false,false,false,false],
 	"tour_points":0, "gold_pass":false, "claimed_tiers":[], "packs":[], "reserve":0, "strategy":0,
 	"stage":0, "build":[0,0,0,0,1], "flowers":0, "gifts":0, "turned":0, "pending":-1,
-	"mask":0, "slots":[0,4,11,16], "via":[-1,-1,-1,-1], "foes":[3,8,18],
+	"mask":0, "slots":[0,0,0,0], "via":[-1,-1,-1,-1], "foes":[3,8,18],
 	"laps":0, "tags":0, "day":"", "claimed":[false,false,false,false,false], "quests":[0,0,0,0,0],
 	"last":0, "gift":false, "raid":-1, "events":[], "income":0, "puzzle":[], "found":[], "tries":0,
 	"revenge":[], "visit":0, "reward":0, "lots":[], "banked":0,
 	"passes":1,"guards":2,"counter":0,"notice":{},"visits":0,"blocked":0,
 	"npc":{"build":[3,4,4,3,5],"gold":4600,"nick":"Duri","city":1,"spirit":0,"last_seen":0},"encounter":{},"log":[],
 	"starter_country":-1,"training_day":"","guard_claimed":0,"intro":Intro.WELCOME,"nickname":"",
-	"parade":0,"royals":0,"stars":2,"beasts":[1,0,0,0],"companion":0}
+	"parade":0,"royals":0,"stars":2,"beasts":[1,0,0,0],"companion":0,
+	"team":[],"spirit_ticket":false}
 var demo = false
 var rng = RandomNumberGenerator.new()
 var training=[]
@@ -90,6 +100,9 @@ func start(testing=false):
 				data.merge(v,true)
 				legacy=not v.has("starter_country")
 				if not v.has("intro"):data.intro=Intro.DONE
+				if not v.has("team"):
+					data.team=[]
+					data.spirit_ticket=data.intro==Intro.DONE
 				if not v.has("country"):data.country=0
 				if data.lang not in range(Locale.CODES.size()):data.lang=START_LANGUAGE
 				data.stage=posmod(int(data.stage),Region.PER)
@@ -101,6 +114,7 @@ func start(testing=false):
 		data.lang=0
 		data.country=0
 	normalize_spirits(legacy)
+	normalize_team()
 	# Normalize the selection and any paused bonuses from builds with 20x/50x.
 	data.rate=saved_rate(data.rate)
 	data.turn_rate=saved_rate(data.turn_rate)
@@ -123,7 +137,53 @@ func homeland(i):
 func unlock_country(country):
 	# Completing Korea also unlocks all three other original guardians.
 	var ids=range(4) if country==0 else [representative(country)]
-	for i in ids:data.beasts[i]=maxi(1,data.beasts[i])
+	for i in ids:
+		if data.beasts[i]==0:recruit(i,false)
+
+func normalize_team():
+	# Positions belong to seats, so replacing a spirit preserves the route in every country.
+	var valid=[]
+	for i in data.team:
+		if i in range(BEASTS.size()) and data.beasts[i]>0 and i not in valid:valid.append(i)
+		if valid.size()==TEAM_LIMIT:break
+	if valid.is_empty():valid.append(data.companion)
+	if data.starter_country>=0:
+		for i in BEASTS.size():
+			if valid.size()==TEAM_LIMIT:break
+			if data.beasts[i]>0 and i not in valid:valid.append(i)
+	data.team=valid
+	if data.companion not in valid:data.companion=valid[0]
+	for state in [data]+data.journeys.values():
+		if not state.has("slots") or not state.has("via"):continue
+		for i in range(valid.size(),TEAM_LIMIT):
+			state.slots[i]=0
+			state.via[i]=-1
+		# A saved Back Do may have depended on a retired runner.
+		if state.get("pending",-1)==0 and state.slots.max()==0:state.pending=1
+
+func recruit(i,focus=true):
+	data.beasts[i]=maxi(1,data.beasts[i])
+	if i not in data.team and data.team.size()<TEAM_LIMIT:
+		data.team.append(i)
+	if focus and i in data.team:data.companion=i
+
+func redeem_spirit(i):
+	if not data.spirit_ticket or data.intro!=Intro.DONE or locked():return false
+	if i not in range(BEASTS.size()) or data.beasts[i]!=0:return false
+	data.spirit_ticket=false
+	recruit(i)
+	save()
+	return true
+
+func substitute(i,seat):
+	if locked() or seat not in range(data.team.size()) or i in data.team:return false
+	if i not in range(BEASTS.size()) or data.beasts[i]<1:return false
+	for state in data.journeys.values():
+		if state.get("pending",-1)>=0:return false
+	data.team[seat]=i
+	data.companion=i
+	save()
+	return true
 
 func normalize_spirits(legacy):
 	var original=data.beasts
@@ -142,6 +202,8 @@ func normalize_spirits(legacy):
 		var id=representative(clampi(data.starter_country,0,Region.COUNTRIES.size()-1))
 		data.beasts[id]=maxi(1,data.beasts[id])
 		if data.companion not in range(BEASTS.size()) or data.beasts[data.companion]<1:data.companion=id
+	# Reserve the old companion's seat before granting any missing country rewards.
+	if data.team.is_empty():data.team=[data.companion]
 	for c in Region.COUNTRIES.size():
 		if completed_count(c)==Region.PER:unlock_country(c)
 
@@ -152,6 +214,7 @@ func preview_starter():
 		data.beasts[data.companion]=0
 	data.companion=representative(data.country)
 	data.beasts[data.companion]=maxi(1,data.beasts[data.companion])
+	data.team=[data.companion]
 
 func claim_starter():
 	if data.starter_country>=0:return -1
@@ -306,7 +369,7 @@ func buy(i):
 func travel():
 	if progress()!=25 or data.finished:return false
 	# Redeem full chests at this stage’s price before advancing. Carry all spare petals.
-	flower_gift(false)
+	_credit_chests(chests_ready())
 	data.coins+=income()
 	data.income=int(Time.get_unix_time_from_system())
 	data.banked=0
@@ -397,6 +460,7 @@ func claim_intro(value=""):
 	data.nickname=value
 	data.intro=Intro.DONE
 	data.energy+=INTRO_GIFT
+	data.spirit_ticket=true
 	save()
 	return true
 
@@ -434,10 +498,11 @@ static func throw_result(mask):
 	return flat
 
 func group(i):
+	if i not in range(data.team.size()):return []
 	var arr=[i]
 	var p=data.slots[i]
 	if p!=0:
-		for j in 4:
+		for j in data.team.size():
 			if i!=j and data.slots[j]==p:arr.append(j)
 	arr.sort()
 	return arr
@@ -446,12 +511,13 @@ func multiplier(n):
 	return [0,1,2,3,5][n]
 
 func options(i):
-	if data.pending<0 or group(i)[0]!=i:return []
+	if data.pending<0 or i not in range(data.team.size()) or group(i)[0]!=i:return []
 	var p=data.slots[i]
 	if data.pending==0:return [] if p==0 else [false]
 	return [false,true] if p in [5,10,22] else [false]
 
 func route(i,shortcut):
+	if i not in range(data.team.size()):return {}
 	var p=data.slots[i]
 	var via=data.via[i]
 	var steps=[]
@@ -479,6 +545,30 @@ func pair_count(index):
 	var first=floori(index*0.5)*5+1+(index%2)*2
 	return int(data.lots.has(first))+int(data.lots.has(first+1))
 
+func lap_reward(id,level,rate=-1):
+	var kind=LAP_REWARDS[id][0]
+	var amount=LAP_REWARDS[id][1]*level
+	if kind=="coins":amount=board_pay(amount)*(data.turn_rate if rate<0 else rate)
+	return {"id":id,"kind":kind,"amount":amount}
+
+func finishers(runners):
+	var awards=[]
+	for seat in runners:
+		var id=data.team[seat]
+		var bonus=lap_reward(id,data.beasts[id])
+		# The Komodo guardian converts excess shields to stars, including at the cap.
+		if bonus.kind=="guards":
+			var room=MAX_GUARD-data.guards
+			var overflow=maxi(0,bonus.amount-room)
+			bonus.amount-=overflow
+			if overflow:
+				data.stars+=overflow
+				awards.append({"id":id,"kind":"stars","amount":overflow})
+		if bonus.amount>0:
+			data[bonus.kind]+=bonus.amount
+			awards.append(bonus)
+	return awards
+
 func move(i,shortcut):
 	var practice=data.intro==Intro.MOVE
 	if practice and i!=0:return {}
@@ -488,7 +578,7 @@ func move(i,shortcut):
 	var p=path.steps.back()
 	var board=tiles()
 	var toll=is_toll(p)
-	var joined=p!=0 and data.slots.has(p)
+	var joined=p!=0 and p in data.slots.slice(0,data.team.size())
 	var rival=data.foes.find(p)
 	for j in g:
 		data.slots[j]=p
@@ -496,7 +586,10 @@ func move(i,shortcut):
 	if joined:
 		for j in group(i):data.via[j]=path.via
 		data.quests[3]+=1
-	var mult=multiplier(g.size() if p==0 else group(i).size())
+	var riders=g if p==0 else group(i)
+	var mult=multiplier(riders.size())
+	var spirits=[]
+	for seat in riders:spirits.append(data.team[seat])
 	var coins=80+10*max(1,data.pending)
 	var deed=0
 	if p>0 and p<20 and p%5!=0:
@@ -510,23 +603,25 @@ func move(i,shortcut):
 			deed=3
 	var petals=1
 	var extra=0
-	if p in board.blooms:petals+=3+power(2)
+	if p in board.blooms:petals+=3+(power(2) if 2 in spirits else 0)
 	var guard=p in GUIDE and data.guards<MAX_GUARD
 	if guard:data.guards+=1
 	if p in board.sticks:extra+=1
 	if p in board.chests:coins+=230
+	var awards=[]
 	if path.lap:
 		data.laps+=g.size()
 		data.quests[4]+=g.size()
 		petals+=3
-		coins+=boosted(420,4)
-		extra+=power(1)
+		coins+=420
+		extra+=LAP_THROWS
 		data.passes+=1
-		data.stars+=1+power(14)
+		data.stars+=1
+		awards=finishers(g)
 	var quiet=data.quiet>0
 	if quiet:data.quiet-=1
 	if rival!=-1:
-		coins+=power(10)
+		if 10 in spirits:coins+=power(10)
 		data.free+=1
 		if not practice and not quiet and (data.tags==0 or rng.randf()<AUTO_VISIT_CHANCE):
 			data.raid=rival
@@ -553,9 +648,9 @@ func move(i,shortcut):
 		coins=-toll_cost()
 	else:
 		coins=board_pay(coins*mult)
-		coins=boosted(coins,0)
-		if mult>1:coins=boosted(coins,6)
-		if p>=20:coins=boosted(coins,9)
+		if 0 in spirits:coins=boosted(coins,0)
+		if mult>1 and 6 in spirits:coins=boosted(coins,6)
+		if p>=20 and 9 in spirits:coins=boosted(coins,9)
 		coins*=data.turn_rate
 	data.tour_points+=data.turn_rate
 	if joined and group(i).size()==4:
@@ -575,13 +670,13 @@ func move(i,shortcut):
 			if can_counter():retaliate(int(Time.get_unix_time_from_system()))
 			else:data.counter=1
 	save()
-	return {"p":p,"deed":deed,"path":path.steps,"g":g,"mult":mult,"coins":coins,"toll":toll,"extra":extra,"rival":rival,"joined":joined,"lap":path.lap,"petals":petals*mult,"guard":guard}
+	return {"p":p,"deed":deed,"path":path.steps,"g":g,"mult":mult,"coins":coins,"toll":toll,"extra":extra,"rival":rival,"joined":joined,"lap":path.lap,"petals":petals*mult,"guard":guard,"awards":awards}
 
 func locked():
 	return data.pending!=-1 or data.raid!=-1 or not data.puzzle.is_empty() or data.parade>0 or not data.notice.is_empty()
 
 func talent(i):
-	return data.beasts[i] if data.companion==i else 0
+	return data.beasts[i] if i in data.team else 0
 
 func power(i):
 	return talent(i)*POWER[i]
@@ -595,16 +690,17 @@ func price(i):
 
 func evolve(i):
 	var cost_stars=price(i)
-	if cost_stars<=0 or data.stars<cost_stars:return false
+	if locked() or cost_stars<=0 or data.stars<cost_stars:return false
 	data.stars-=cost_stars
 	data.beasts[i]+=1
-	data.companion=i
+	if i in data.team:data.companion=i
 	save()
 	return true
 
 func accompany(i):
-	if i not in range(BEASTS.size()) or data.beasts[i]==0:return false
-	data.companion=i
+	if locked() or i not in range(BEASTS.size()) or data.beasts[i]==0:return false
+	if i not in data.team and data.team.size()>=TEAM_LIMIT:return false
+	recruit(i)
 	save()
 	return true
 
@@ -902,12 +998,18 @@ func flower_reward():
 func chests_ready():
 	return int(data.flowers/flower_goal())
 
-func flower_gift(persist=true):
-	var chests=chests_ready()
+func flower_gift():
+	if chests_ready()==0:return 0
+	var cash=_credit_chests(1)
+	save()
+	return cash
+
+# Travel settles any unclaimed chests at the old stage's price in its own save.
+func _credit_chests(chests):
 	if chests<=0:return 0
 	data.flowers-=chests*flower_goal()
 	data.gifts+=chests
+	data.energy+=CHEST_THROWS*chests
 	var cash=flower_reward()*chests
 	data.coins+=cash
-	if persist:save()
 	return cash

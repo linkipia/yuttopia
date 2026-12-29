@@ -40,4 +40,9 @@ func check():
 	await ui.tap_point(356,ui.toss_control.position.y+74)
 	assert(ui.section=="board")
 	print("Title OK ",dims," safe inset, language, settings and PLAY")
+	# The fixed-FPS test can finish before the audio thread has mixed the last fade.
+	ui.d.music=false
+	ui.start_music()
+	for channel in ui.tracks:channel.stop()
+	OS.delay_msec(320)
 	await ui.exit_game()

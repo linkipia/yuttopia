@@ -39,7 +39,7 @@ func setup(parent,p):
 		tiles.append(box)
 		if j==1:ui.label(tile,ui.t("출발","Home"),2,0,60,64,24,PALE,BLUE,3)
 		else:ui.label(tile,"-1" if j==0 else "+"+str(j-1),0,0,64,64,26,"ffffff",BLUE,3)
-	runner=ui.icon(board,8,98,78,74)
+	runner=ui.icon(board,ui.portrait(ui.d.team[0]),98,78,74)
 	var tips=[
 		[30,ui.t("윷·모가 나오거나 주머니를 잡으면 한 번 더!","Roll Yut or Mo, or catch a pouch, to toss again!")],
 		[9,ui.t("내 말끼리 만나면 업고 함께 움직여요.","Land on your own piece to move together.")],
