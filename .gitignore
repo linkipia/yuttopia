@@ -1,6 +1,7 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+/key/
 
 # Local production media, recordings, platform exports and QA
 /.source/
