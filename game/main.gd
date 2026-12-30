@@ -4,6 +4,7 @@ const ThrowImpact=preload("res://game/throw_impact.gd")
 const Flight=preload("res://game/journey_flight.gd")
 const CityClock=preload("res://game/city_clock.gd")
 const Track=preload("res://game/track.gd")
+const PRIVACY_URL="https://linkipia.orb-team-planner.workers.dev/privacy/yuttopia/"
 var section="home"
 var modal=""
 var table
@@ -1587,7 +1588,7 @@ func profile():
 		
 func settings():
 	if busy:return
-	var p=dialog("settings",t("설정","Settings"),845)
+	var p=dialog("settings",t("설정","Settings"),938)
 	var opts=[t("언어","Language"),t("배경 음악","Music"),t("효과음","Sounds"),t("빠른 연출","Quick play")]
 	var vals=[d.lang==0,d.music,d.sfx,d.fast]
 	for i in 4:
@@ -1598,8 +1599,16 @@ func settings():
 		action(p,s,329,y+7,240,82,toggle.bind(i),"blue" if i==0 else ("green" if vals[i] else "gray"),33)
 	if section!="home":action(p,t("시작 화면","Title"),50,622,250,91,home,"orange",33)
 	action(p,t("게임 방법","How to play"),316 if section!="home" else 145,622,266 if section!="home" else 334,91,help_page,"blue",33)
+	action(p,t("개인정보처리방침","Privacy Policy"),50,730,532,86,open_privacy_policy,"blue",32)
 	var saved=t("YUTOPIA  0.4   ·   이 기기에 자동 저장","YUTOPIA  0.4   •   Saved on this device")
-	label(p,saved.replace("0.4",ProjectSettings.get_setting("application/config/version")),21,744,582,57,25,BLUE)
+	label(p,saved.replace("0.4",ProjectSettings.get_setting("application/config/version")),21,837,582,57,25,BLUE)
+
+func open_privacy_policy():
+	var url=PRIVACY_URL if d.lang==0 else PRIVACY_URL+"#en"
+	if OS.shell_open(url)!=OK:
+		var p=dialog("privacy",t("개인정보처리방침","Privacy Policy"),405,false)
+		label(p,url.replace("/privacy/","\n/privacy/"),30,146,564,99,26,INK)
+		action(p,t("설정","Settings"),145,272,334,86,settings,"blue",33)
 
 func toggle(i):
 	if i==0:

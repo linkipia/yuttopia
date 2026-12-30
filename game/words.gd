@@ -179,6 +179,7 @@ const PACK={
 	"Laps":["周回","圈数","Tours","Runden","Voltas","Putaran","Vueltas","รอบ","Ikot"],
 	"Royal parades":["王の行列","国王巡游","Défilés royaux","Königsumzüge","Desfiles reais","Parade raja","Desfiles reales","ขบวนเสด็จ","Parada"],
 	"Settings":["設定","设置","Options","Optionen","Opções","Pengaturan","Ajustes","ตั้งค่า","Mga setting"],
+	"Privacy Policy":["プライバシーポリシー","隐私政策","Politique de confidentialité","Datenschutzerklärung","Política de privacidade","Kebijakan Privasi","Política de privacidad","นโยบายความเป็นส่วนตัว","Patakaran sa Privacy"],
 	"Language":["言語","语言","Langue","Sprache","Idioma","Bahasa","Idioma","ภาษา","Wika"],
 	"Music":["BGM","背景音乐","Musique","Musik","Música","Musik","Música","เพลง","Musika"],
 	"Sounds":["効果音","音效","Effets","Töne","Sons","Suara","Sonidos","เสียง","Tunog"],
