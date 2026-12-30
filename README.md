@@ -110,6 +110,7 @@ Godot 4.7.2로 만든 세로형 보드게임이다. 첫 실행 기본값은 미�
 - Godot에서 `project.godot`를 열고 F5로 실행한다. 시작 씬은 `game/main.tscn`이다. 보드와 UI는 실행할 때 구성하므로 편집기의 빈 루트만으로 화면을 판단할 수 없다.
 - 0.4.0의 테스트 배포본은 `builds/Yutopia-arm64.apk`, `builds/Yutopia-armv7.apk`, `builds/Yutopia-x86_64.apk`다. 기존 `Yutopia-debug.apk`와 `Yutopia.mp4`는 이전 버전의 개발 자료다.
 - Android 테스트판은 패키지 game.yutopia.blossom과 기존 서명을 유지한다. 진행 상황을 남기려면 이전 버전을 지우지 말고 업데이트한다. 0.1의 도시 단계와 건설 레벨이 새 도시의 같은 순번으로 이어진다.
+- Google Play용 `Android AAB` 프리셋은 등록명 `game.yuttopia.blossom`을 사용한다. 릴리스로 내보낸 번들을 기존 `Yutopia Upload` 키로 서명한 후 제출한다. 테스트 APK와 패키지명이 달라 두 앱의 기기 내 저장 데이터는 분리된다.
 
 ## 자동 진행과 상점
 
