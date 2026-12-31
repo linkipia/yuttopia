@@ -123,6 +123,8 @@ func _initialize():
 	r=g.move(0,false)
 	check(r.lap and r.petals==4 and d.flowers==15 and g.flower_goal()==12,"Single lap can overflow the flower meter")
 	check(g.flower_gift()==350 and d.flowers==3 and g.flower_gift()==0,"Opening a chest preserves overflow")
+	d.flowers=3*g.flower_goal()
+	check(g.flower_gift()==3*350 and d.flowers==0 and g.flower_gift()==0,"Exact multiples redeem every chest once")
 	var energy=d.energy
 	check(g.claim(4) and d.energy==energy and not g.claim(4),"Quest pays coins only once")
 	d.energy=1

@@ -51,6 +51,7 @@ func test():
 		root.add_child(phone)
 		phone.add_child(ui)
 	else:root.add_child(ui)
+	assert(ui.game.login(ui.game.Account.guest()))
 	ui.game.choose_language(0,0)
 	ui.play()
 	RenderingServer.frame_post_draw.connect(frame)

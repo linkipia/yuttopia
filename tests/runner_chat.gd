@@ -15,6 +15,7 @@ func tap(i):
 func run():
 	ui=load("res://game/main.tscn").instantiate()
 	root.add_child(ui)
+	assert(ui.game.login(ui.game.Account.guest()))
 	var d=ui.d
 	var g=ui.game
 	d.lang=0

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Serializable local game state. Only legal actions are applied. A throw survives a restart.
 const SLOT = "user://voyage_1.save"
+const Account=preload("res://game/account.gd")
 const DIAGS = [[5,20,21,22,23,24,15],[10,25,26,22,27,28,0]]
 # Each stop has its own fixed layout so saved throws and previews always agree.
 const BOARDS=[
@@ -80,6 +81,9 @@ var data = {
 	"parade":0,"royals":0,"stars":2,"beasts":[1,0,0,0],"companion":0,
 	"team":[],"spirit_ticket":false}
 var demo = false
+var account={}
+var slot=""
+var recovered_backup=false
 var rng = RandomNumberGenerator.new()
 var training=[]
 var trained=0
@@ -87,32 +91,70 @@ var trained=0
 func start(testing=false):
 	demo=testing
 	rng.randomize()
-	var legacy=false
-	data.lang=START_LANGUAGE
-	data.country=START_COUNTRY
-	if not demo:
-		for path in [SLOT,SLOT+".bak"]:
-			if not FileAccess.file_exists(path): continue
-			var f = FileAccess.open(path,FileAccess.READ)
-			if not f: continue
-			var v=f.get_var(false)
-			if v is Dictionary and typeof(v.get("slots"))==TYPE_ARRAY and v.slots.size()==4:
-				data.merge(v,true)
-				legacy=not v.has("starter_country")
-				if not v.has("intro"):data.intro=Intro.DONE
-				if not v.has("team"):
-					data.team=[]
-					data.spirit_ticket=data.intro==Intro.DONE
-				if not v.has("country"):data.country=0
-				if data.lang not in range(Locale.CODES.size()):data.lang=START_LANGUAGE
-				data.stage=posmod(int(data.stage),Region.PER)
-				data.country=clampi(int(data.country),0,Region.COUNTRIES.size()-1)
-				break
-	else:
+	if demo:
 		rng.seed=77
 		data.intro=Intro.DONE
 		data.lang=0
 		data.country=0
+	else:
+		var saved=Account.current()
+		if not saved.is_empty() and _restore(Account.slot(saved)):
+			account=saved
+			slot=Account.slot(account)
+			return
+	_normalize(false)
+
+func signed_in():
+	return demo or not account.is_empty()
+
+func login(identity):
+	if signed_in() or not Account.valid(identity):return false
+	var profile=get_script().new()
+	profile.slot=Account.slot(identity)
+	var existing=FileAccess.file_exists(profile.slot) or FileAccess.file_exists(profile.slot+".bak")
+	# Only the first guest on an upgraded device can inherit its old offline progress.
+	var migrate=not existing and identity.provider=="guest" and (FileAccess.file_exists(SLOT) or FileAccess.file_exists(SLOT+".bak"))
+	if existing or migrate:
+		if not profile._restore(SLOT if migrate else profile.slot):return false
+	else:
+		for field in ["lang","country","music","sfx","fast"]:profile.data[field]=data[field]
+		profile._normalize(false)
+	profile.account=identity
+	if not existing and not profile.save():return false
+	if not Account.remember(identity):return false
+	if migrate:
+		for path in [SLOT,SLOT+".bak"]:
+			if FileAccess.file_exists(path):DirAccess.rename_absolute(path,path+".imported")
+	# UI modules hold references to this dictionary from title setup onwards.
+	data.clear()
+	data.merge(profile.data)
+	account=identity.duplicate()
+	slot=profile.slot
+	recovered_backup=profile.recovered_backup
+	return true
+
+func _restore(source):
+	for path in [source,source+".bak"]:
+		if not FileAccess.file_exists(path):continue
+		var f=FileAccess.open(path,FileAccess.READ)
+		if not f or f.get_length()<8:continue
+		var v=f.get_var(false)
+		if not v is Dictionary or not v.get("slots") is Array or v.slots.size()!=4:continue
+		recovered_backup=path!=source
+		data.merge(v,true)
+		if not v.has("intro"):data.intro=Intro.DONE
+		if not v.has("team"):
+			data.team=[]
+			data.spirit_ticket=data.intro==Intro.DONE
+		if not v.has("country"):data.country=0
+		if data.lang not in range(Locale.CODES.size()):data.lang=START_LANGUAGE
+		data.stage=posmod(int(data.stage),Region.PER)
+		data.country=clampi(int(data.country),0,Region.COUNTRIES.size()-1)
+		_normalize(not v.has("starter_country"))
+		return true
+	return false
+
+func _normalize(legacy):
 	normalize_spirits(legacy)
 	normalize_team()
 	# Normalize the selection and any paused bonuses from builds with 20x/50x.
@@ -223,15 +265,19 @@ func claim_starter():
 	return data.companion
 
 func save():
-	if demo: return
-	var f=FileAccess.open(SLOT+".tmp",FileAccess.WRITE)
-	if not f: return
+	if demo or account.is_empty():return false
+	var f=FileAccess.open(slot+".tmp",FileAccess.WRITE)
+	if not f:return false
 	f.store_var(data)
+	f.flush()
+	var ok=f.get_error()==OK
 	f.close()
-	var dir=DirAccess.open("user://")
-	if dir.file_exists(SLOT):
-		dir.rename(SLOT,SLOT+".bak")
-	dir.rename(SLOT+".tmp",SLOT)
+	if not ok:return false
+	if not recovered_backup and FileAccess.file_exists(slot):
+		if DirAccess.rename_absolute(slot,slot+".bak")!=OK:return false
+	if DirAccess.rename_absolute(slot+".tmp",slot)!=OK:return false
+	recovered_backup=false
+	return true
 
 func refresh():
 	var now=int(Time.get_unix_time_from_system())
@@ -369,7 +415,7 @@ func buy(i):
 func travel():
 	if progress()!=25 or data.finished:return false
 	# Redeem full chests at this stage’s price before advancing. Carry all spare petals.
-	_credit_chests(chests_ready())
+	_credit_chests()
 	data.coins+=income()
 	data.income=int(Time.get_unix_time_from_system())
 	data.banked=0
@@ -999,13 +1045,13 @@ func chests_ready():
 	return int(data.flowers/flower_goal())
 
 func flower_gift():
-	if chests_ready()==0:return 0
-	var cash=_credit_chests(1)
-	save()
+	var cash=_credit_chests()
+	if cash>0:save()
 	return cash
 
 # Travel settles any unclaimed chests at the old stage's price in its own save.
-func _credit_chests(chests):
+func _credit_chests():
+	var chests=chests_ready()
 	if chests<=0:return 0
 	data.flowers-=chests*flower_goal()
 	data.gifts+=chests

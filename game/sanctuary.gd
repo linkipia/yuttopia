@@ -226,18 +226,13 @@ func detail(i):
 		ui.action(p,title,315,782,270,99,ui.join.bind(i),"gray" if active else "green",32)
 	else:
 		ui.label(p,nation(i)+"   ·   %d / 8"%game.completed_count(c),25,691,574,57,31,JADE)
-		ui.action(p,t("세계 지도","World map"),35,782,235,99,go_to.bind(c),"blue",30,51)
 		if d.spirit_ticket:
-			ui.action(p,t("무료 선택","Use ticket")+"   ×1",282,782,307,99,ticket_confirm.bind(i),"green",34)
+			ui.action(p,t("무료 선택","Use ticket")+"   ×1",44,782,536,99,ticket_confirm.bind(i),"green",36)
 		else:
 			var price=ui.market.won(ui.market.shop.price("spirit",i))
-			ui.action(p,price+t("  구매","  Buy"),282,782,307,99,ui.market.checkout.bind("spirit",i),"orange",32)
+			ui.action(p,price+t("  구매","  Buy"),44,782,536,99,ui.market.checkout.bind("spirit",i),"orange",36)
 	ui.action(p,t("도감으로","Collection"),43 if i<4 else 105,913,256 if i<4 else 414,85,collection.bind(saved_scroll),"blue",30)
 	if i<4:ui.action(p,t("꾸미기","Outfits"),323,913,256,85,ui.market.fitting.bind(i),"plum",29)
-
-func go_to(c):
-	if c==d.country:ui.atlas()
-	else:ui.destination_tab(c,true)
 
 func homecoming():
 	var c=d.country

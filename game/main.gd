@@ -39,6 +39,7 @@ var welcome=preload("res://game/welcome.gd").new()
 var visit=preload("res://game/visit.gd").new()
 var chatter=preload("res://game/runner_chat.gd").new()
 var player_name=preload("res://game/player_name.gd").new()
+var google_login=preload("res://game/google_login.gd").new()
 var jar_nodes=[]
 var inspect_view
 
@@ -48,6 +49,8 @@ func _ready():
 	preview_movie=OS.has_feature("editor") and "--reel" in OS.get_cmdline_user_args()
 	fast_qa=OS.has_feature("editor") and ("--review" in OS.get_cmdline_user_args() or preview_movie)
 	setup(fast_qa)
+	add_child(google_login)
+	google_login.finished.connect(google_finished)
 	for feature in [market,pilot,festival,sanctuary,welcome,visit,chatter,player_name]:
 		feature.setup(self)
 		add_child(feature)
@@ -110,6 +113,9 @@ func _unhandled_key_input(e):
 	if e.keycode>=KEY_1 and e.keycode<=KEY_4:choose(e.keycode-KEY_1)
 
 func back():
+	if modal=="google":
+		google_login.cancel()
+		return
 	if pilot.active:
 		pilot.stop()
 		return
@@ -168,15 +174,61 @@ func home():
 	paint("cover")
 	var sheet=load("res://art/tour_ui.png")
 	var header=maxf(top+8.0,28.0)
-	if d.intro==game.Intro.DONE:player_name.plate(world,header+6)
-	var lang=tour_button(sheet,Rect2(14,20,156,80),14,header-8,language)
-	var tag=Locale.CODES[d.lang].to_upper()
-	var code=label(lang,tag,65,12,47,54,24 if tag.length()==3 else 26)
-	code.add_theme_font_override("font",LATIN)
 	tour_button(sheet,Rect2(616,20,88,80),616,header-8,settings)
+	if not game.signed_in():
+		login_buttons()
+		if google_login.active:google_pending()
+		return
 	var cta=tour_button(sheet,Rect2(126,100,468,190),126,H-210-maxf(0,foot-22),play)
 	cta.set_meta("base",cta.position.y)
 	toss_control=cta
+
+func login_buttons():
+	var bottom=H-maxf(foot,12)
+	google_button(world,110,bottom-274,500,96,begin_google)
+	var guest=action(world,t("게스트로 시작","Play as guest"),110,bottom-162,500,99,guest_login,"orange",38,portrait(d.companion))
+	guest.name="GuestLogin"
+	label(world,t("이 기기에만 저장돼요","Saved only on this device"),45,bottom-56,630,49,26,"ffffff","094668",4)
+
+func google_button(parent,x,y,w,h,callback):
+	var google=group(parent,x,y,w,h)
+	google.name="GoogleLogin"
+	panel(google,0,0,w,h,"ffffff",h/2,"747775",2,6)
+	var mark=place(google,TextureRect.new(),28,(h-48)/2,48,48)
+	mark.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	mark.texture=preload("res://art/google_signin.png")
+	label(google,t("Google로 로그인","Sign in with Google"),92,0,w-123,h,36,"1f1f1f")
+	hit(google,0,0,w,h,callback,google)
+
+func guest_login():
+	if section=="home" and modal=="" and not game.signed_in() and not closing:
+		enter_account(game.Account.guest())
+
+func enter_account(identity):
+	if not game.login(identity):
+		toast(t("저장할 수 없어요","Unable to save"),13)
+		return
+	play()
+
+func begin_google():
+	if section!="home" or modal!="" or game.signed_in() or closing:return
+	google_pending()
+	google_login.begin()
+
+func google_pending():
+	var p=dialog("google",t("Google로 로그인","Sign in with Google"),370,false)
+	label(p,t("로그인 확인 중","Signing in")+"...",36,144,552,79,33,BLUE)
+	action(p,t("취소","Cancel"),145,245,334,86,google_login.cancel,"blue",32)
+
+func google_finished(subject,reason):
+	if closing or section!="home" or modal!="google":return
+	dismiss()
+	if not subject.is_empty():
+		enter_account(game.Account.google(subject))
+	elif reason=="setup":
+		toast(t("Google 로그인 설정이 필요해요","Google sign-in needs setup"),13)
+	elif reason!="cancel":
+		toast(t("로그인할 수 없어요. 다시 시도해 주세요","Could not sign in. Please try again."),13)
 
 func tour_button(sheet,crop,x,y,callback):
 	var face_texture=AtlasTexture.new()
@@ -236,10 +288,9 @@ func cog(parent,x,y):
 	hit(q,-1,-1,80,80,settings,q)
 
 func play():
-	if busy:return
+	if busy or not game.signed_in():return
 	login_id+=1
 	if section=="home":
-		if not game.demo:game.start(false)
 		start_music()
 	game.refresh()
 	var first=game.claim_starter()
@@ -254,7 +305,7 @@ func topbar():
 	hud=group(world,0,top,720,180)
 	grad(hud,-620,-100-top,1960,250+top,"0d1b4836","0a2c4100")
 	var expanded=section=="board"
-	if expanded and d.intro==game.Intro.DONE:player_name.plate(hud,24,true)
+	if expanded and d.intro==game.Intro.DONE:player_name.plate(hud,24)
 	panel(hud,21,15,94,94,"073257",47,"ffd055",5,6)
 	icon(hud,portrait(d.companion),22,12,90)
 	panel(hud,19,83,98,34,"105771",16,"ffda74",2)
@@ -1358,11 +1409,20 @@ func postcard(p,city,levels,y,h,animate=true):
 	v.village(game,city,levels,animate)
 	return v
 
-func reward(title,money,extra=0,art=2):
+func reward(title,money,chests=0):
 	var p=dialog("reward",title,663,false)
-	icon(p,art,190,151,248)
-	var line="+"+countstr(money)+ (t("냥     윷 +","     Throws +")+str(extra) if extra else t("냥"," coins"))
-	label(p,line,21,404,582,87,52,PALE,INK,8)
+	var line="+"+countstr(money)
+	if chests>0:
+		icon(p,blossom_chest(),209,116,206)
+		panel(p,136,323,352,78,BLUE,39,GOLD,4,3)
+		icon(p,3,149,335,54)
+		icon(p,3,421,335,54)
+		label(p,t("보상 %d배","Rewards ×%d")%chests,204,324,216,76,48,PALE).name="ChestMultiplier"
+		line+=t("냥     윷 +","     Throws +")+str(game.CHEST_THROWS*chests)
+	else:
+		icon(p,2,190,151,248)
+		line+=t("냥"," coins")
+	label(p,line,21,404,582,87,52,PALE,INK,8).name="RewardTotal"
 	action(p,t("좋아요!","Great!"),124,516,376,99,play,"green",43)
 	sfx("win",1.12,-6)
 	burst(Vector2(360,H*0.5-36),0,32)
@@ -1372,14 +1432,15 @@ func bloom_help():
 
 func flowers():
 	if busy or modal!="":return
-	var goal=game.flower_goal()
-	var cash=game.flower_gift()
-	if cash:
+	var chests=game.chests_ready()
+	if chests>0:
+		var cash=game.flower_gift()
 		draw_gauge()
 		hud_cash.text=countstr(d.coins)
 		hud_energy.text=balance_text()
-		reward(t("꽃 축제 선물","Blossom bonus"),cash,game.CHEST_THROWS,blossom_chest())
+		reward(t("꽃 축제 선물","Blossom bonus"),cash,chests)
 		return
+	var goal=game.flower_goal()
 	var p=dialog("flowers",t("벚꽃 축제","Blossom festival"),648)
 	icon(p,blossom_chest(),203,146,218)
 	meter(p,76,381,472,53,float(d.flowers)/goal,"%d / %d"%[d.flowers,goal],"ff7398")
@@ -1588,7 +1649,9 @@ func profile():
 		
 func settings():
 	if busy:return
-	var p=dialog("settings",t("설정","Settings"),938)
+	var guest=game.account.get("provider")=="guest"
+	var extra=106 if guest else 0
+	var p=dialog("settings",t("설정","Settings"),938+extra)
 	var opts=[t("언어","Language"),t("배경 음악","Music"),t("효과음","Sounds"),t("빠른 연출","Quick play")]
 	var vals=[d.lang==0,d.music,d.sfx,d.fast]
 	for i in 4:
@@ -1599,9 +1662,12 @@ func settings():
 		action(p,s,329,y+7,240,82,toggle.bind(i),"blue" if i==0 else ("green" if vals[i] else "gray"),33)
 	if section!="home":action(p,t("시작 화면","Title"),50,622,250,91,home,"orange",33)
 	action(p,t("게임 방법","How to play"),316 if section!="home" else 145,622,266 if section!="home" else 334,91,help_page,"blue",33)
-	action(p,t("개인정보처리방침","Privacy Policy"),50,730,532,86,open_privacy_policy,"blue",32)
+	if guest:
+		# Guest account linking is not wired to the title sign-in flow.
+		google_button(p,50,730,532,86,func():pass)
+	action(p,t("개인정보처리방침","Privacy Policy"),50,730+extra,532,86,open_privacy_policy,"blue",32)
 	var saved=t("YUTOPIA  0.4   ·   이 기기에 자동 저장","YUTOPIA  0.4   •   Saved on this device")
-	label(p,saved.replace("0.4",ProjectSettings.get_setting("application/config/version")),21,837,582,57,25,BLUE)
+	label(p,saved.replace("0.4",ProjectSettings.get_setting("application/config/version")),21,837+extra,582,57,25,BLUE)
 
 func open_privacy_policy():
 	var url=PRIVACY_URL if d.lang==0 else PRIVACY_URL+"#en"

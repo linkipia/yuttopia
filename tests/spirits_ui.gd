@@ -94,13 +94,14 @@ func run():
 	await ui.tap_point(359,target)
 	assert(ui.modal=="spirit")
 	await ui.snap("spirits-locked")
-	await ui.tap_point(478,mid+312)
+	# The former map area opens checkout without changing countries.
+	await ui.tap_point(200,mid+312)
 	assert(ui.modal=="checkout")
 	await ui.snap("spirits-checkout")
 	ui.back()
 	assert(ui.modal=="spirit" and d.beasts[10]==0)
 	await create_timer(0.4).timeout
-	await ui.tap_point(478,mid+312)
+	await ui.tap_point(360,mid+312)
 	await ui.tap_point(471,mid+302)
 	assert(ui.modal=="receipt" and d.companion==10 and d.beasts[10]==1)
 	await ui.tap_point(360,mid+248)

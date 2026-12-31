@@ -218,11 +218,13 @@ func paint(key,city=-1):
 			var fill=place(world,TextureRect.new(),backdrop.position.x,0,720*magnify,shift+1)
 			fill.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 			fill.texture=strip
-		# Pin the pronunciation to the fixed portion of the cover illustration.
-		var reading=label(world,"YUT",backdrop.position.x+89*magnify,shift+349*magnify,112*magnify,51*magnify,36,"fff8ce","064b88",7)
-		reading.add_theme_font_override("font",LATIN)
-		reading.pivot_offset=reading.size/2
-		reading.rotation=-0.08
+		# The logo already spells 윷 in Korean. Other languages get a phonetic cue.
+		var pronunciation=t("","YUT")
+		if not pronunciation.is_empty():
+			var reading=label(world,pronunciation,backdrop.position.x+97*magnify,shift+349*magnify,96*magnify,51*magnify,36,"fff8ce","064b88",7)
+			reading.name="YutReading"
+			reading.pivot_offset=reading.size/2
+			reading.rotation=-0.08
 		return
 	sky.texture=null
 	sky.visible=false

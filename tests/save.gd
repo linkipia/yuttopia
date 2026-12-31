@@ -8,6 +8,7 @@ func _initialize():
 		return
 	var game=Session.new()
 	game.start()
+	assert(game.login(Session.Account.guest()))
 	assert(game.data.lang==1 and game.data.country==1 and game.lvl()==8)
 	assert(game.data.companion==4 and game.data.beasts[4]==1 and game.data.beasts.count(0)==14)
 	game.toss()
@@ -44,7 +45,7 @@ func _initialize():
 	assert(restored.data.lots==[3,6] and restored.data.slots[0]==6 and restored.data.log.size()==1)
 	assert(not restored.toss())
 	var old={"slots":[7,11,13,15],"build":[3,1,4,1,5],"coins":5410,"raid":2,"stage":4,"lang":0,"revenge":[2]}
-	var f=FileAccess.open(Session.SLOT,FileAccess.WRITE)
+	var f=FileAccess.open(game.slot,FileAccess.WRITE)
 	f.store_var(old)
 	f.close()
 	var legacy=Session.new()
@@ -87,7 +88,7 @@ func _initialize():
 	assert(total==royal.data.coins)
 	# Simulate a pre-store v0.2 save with pending free throw and overflow.
 	var v2={"slots":[0,4,11,16],"energy":82,"free":1,"beasts":[2,0,0,0],"lang":0}
-	f=FileAccess.open(Session.SLOT,FileAccess.WRITE)
+	f=FileAccess.open(game.slot,FileAccess.WRITE)
 	f.store_var(v2)
 	f.close()
 	var previous=Session.new()
@@ -117,6 +118,8 @@ func _initialize():
 	var high=Session.new()
 	high.start(true)
 	high.demo=false
+	assert(high.login(Session.Account.guest()))
+	high.data.intro=Session.Intro.DONE
 	high.data.rate=50
 	high.data.turn_rate=20
 	high.data.energy=37

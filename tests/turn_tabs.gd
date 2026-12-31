@@ -20,6 +20,7 @@ func check_tabs(blocked):
 func run():
 	ui=load("res://game/main.tscn").instantiate()
 	root.add_child(ui)
+	assert(ui.game.login(ui.game.Account.guest()))
 	d=ui.d
 	d.lang=0
 	d.intro=ui.game.Intro.DONE

@@ -9,6 +9,7 @@ func _initialize():
 func test():
 	var ui=load("res://game/main.tscn").instantiate()
 	root.add_child(ui)
+	assert(ui.game.login(ui.game.Account.guest()))
 	var g=ui.game
 	var d=g.data
 	d.passes=60

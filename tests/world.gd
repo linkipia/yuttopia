@@ -45,9 +45,10 @@ func check_world():
 			d.flowers+=g.flower_goal()+3
 			var energy=d.energy
 			var gifts=d.gifts
-			assert(g.flower_gift()==g.flower_reward() and d.flowers==g.flower_goal()+2)
-			assert(d.energy==energy+1 and d.gifts==gifts+1)
-			assert(g.flower_gift()==g.flower_reward() and d.flowers==2 and g.flower_gift()==0)
+			var coins=d.coins
+			assert(g.chests_ready()==2 and g.flower_gift()==2*g.flower_reward())
+			assert(d.flowers==2 and g.chests_ready()==0 and g.flower_gift()==0)
+			assert(d.coins==coins+2*g.flower_reward())
 			assert(d.energy==energy+2 and d.gifts==gifts+2)
 			d.flowers+=g.flower_goal()
 			assert(cost>prior)
@@ -69,6 +70,7 @@ func check_world():
 	print("Routes passed: 96 cities, ",unique.size()," model keys, all prices, save states and 12 finishes.")
 	var ui=load("res://game/main.tscn").instantiate()
 	root.add_child(ui)
+	assert(ui.game.login(ui.game.Account.guest()))
 	g=ui.game
 	d=g.data
 	assert(g.choose_language(0,0))
@@ -81,7 +83,11 @@ func check_world():
 	assert(ui.music.stream.loop and ui.music.stream.resource_path==ui.SONGS[0] and ui.music.playing)
 	await ui.tap_point(656,62)
 	assert(ui.modal=="settings")
-	await ui.tap_point(487,ui.H/2-228)
+	assert(ui.pop.find_child("GoogleLogin",true,false)!=null)
+	await ui.snap("settings-guest-ko")
+	await ui.tap_point(360,ui.H/2+251)
+	assert(ui.modal=="settings" and not ui.google_login.active and g.account.provider=="guest")
+	await ui.tap_point(487,ui.H/2-322)
 	assert(ui.modal=="languages")
 	await ui.tap_point(508,ui.H/2-83)
 	assert(ui.section=="home" and d.country==5 and d.lang==1)

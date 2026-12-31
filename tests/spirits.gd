@@ -120,6 +120,8 @@ func check_effect(g,i,n):
 		5:
 			d.flowers=g.flower_goal()
 			assert(g.flower_gift()==150+floori(22.5*n))
+			d.flowers=2*g.flower_goal()
+			assert(g.flower_gift()==2*(150+floori(22.5*n)) and d.flowers==0)
 		6:
 			d.slots[1]=1
 			var team_pay=g.boosted(72,0)
@@ -206,6 +208,8 @@ func check_save():
 	var g=Game.new()
 	g.start(true)
 	g.demo=false
+	assert(g.login(Game.Account.guest()))
+	g.data.intro=Game.Intro.DONE
 	g.choose_language(1,5)
 	var resumed=Game.new()
 	resumed.start()
@@ -223,7 +227,7 @@ func check_save():
 	assert(result.data.beasts.count(0)==13 and result.data.beasts[14]==10 and result.data.companion==14)
 	assert(result.claim_starter()==-1 and not result.claim_guard() and not result.start_training())
 	var old={"slots":[0,4,11,16],"country":3,"lang":3,"beasts":[3,0,2,0],"companion":2,"outfits":[false,false,true,false],"worn":[false,false,true,false],"journeys":{4:{"finished":true,"build":[5,5,5,5,5],"stage":7}}}
-	var f=FileAccess.open(Game.SLOT,FileAccess.WRITE)
+	var f=FileAccess.open(g.slot,FileAccess.WRITE)
 	f.store_var(old)
 	f.close()
 	var migrated=Game.new()

@@ -46,6 +46,7 @@ func attack(kind):
 func run():
 	ui=load("res://game/main.tscn").instantiate()
 	root.add_child(ui)
+	assert(ui.game.login(ui.game.Account.guest()))
 	g=ui.game
 	d=ui.d
 	d.intro=Game.Intro.DONE
@@ -79,7 +80,7 @@ func run():
 	d.free=0
 	d.pending=1
 	d.slots[0]=19
-	d.flowers=21-4
+	d.flowers=27-4
 	d.turn_rate=1
 	ui.play()
 	var energy=d.energy
@@ -88,7 +89,7 @@ func run():
 	await create_timer(0.95).timeout
 	await shot("dive-lap")
 	while ui.busy:await process_frame
-	assert(d.energy==energy+1 and d.laps==1 and d.flowers==21)
+	assert(d.energy==energy+1 and d.laps==1 and d.flowers==27)
 	var money=d.coins
 	var gifts=d.gifts
 	var chest=g.flower_reward()
@@ -96,22 +97,24 @@ func run():
 	await create_timer(0.75).timeout
 	await ui.tap_point(557,tap_y)
 	assert(ui.modal=="reward")
+	assert(ui.pop.find_child("ChestMultiplier",true,false).text=="보상 2배")
+	assert(ui.pop.find_child("RewardTotal",true,false).text=="+300냥     윷 +2")
 	ui.flowers()
 	var saved=restored()
-	assert(saved.flowers==11 and saved.gifts==gifts+1 and saved.coins==money+chest and saved.energy==energy+2)
-	await shot("dive-chest")
+	assert(saved.flowers==7 and saved.gifts==gifts+2 and saved.coins==money+2*chest and saved.energy==energy+3)
 	await create_timer(0.48).timeout
+	await shot("dive-chest")
 	await ui.tap_point(360,ui.H/2+233)
-	assert(ui.modal=="" and d.flowers==11)
+	assert(ui.modal=="" and d.flowers==7)
 	await shot("dive-overflow")
 	await create_timer(0.6).timeout
 	await ui.tap_point(557,tap_y)
-	assert(d.flowers==1 and d.gifts==gifts+2 and d.coins==money+2*chest and d.energy==energy+3)
+	assert(ui.modal=="flowers" and d.flowers==7 and d.gifts==gifts+2 and d.coins==money+2*chest and d.energy==energy+3)
 	await create_timer(0.35).timeout
 	ui.play()
 	await create_timer(0.76).timeout
-	assert(g.flower_gift()==0 and restored().flowers==1 and d.energy==energy+3)
-	print("Lap and 21 -> 11 -> 1, single payments, over-cap throws and restore OK")
+	assert(g.flower_gift()==0 and restored().flowers==7 and d.energy==energy+3)
+	print("Lap and 27 -> 7, double reward in one tap, over-cap throws and restore OK")
 	# Fixed frame tests can outrun the audio thread on the dummy driver.
 	for channel in ui.tracks:channel.stop()
 	OS.delay_msec(320)

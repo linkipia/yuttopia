@@ -79,8 +79,10 @@ func check_team():
 	var game=Game.new()
 	game.start(true)
 	var d=game.data
-	assert(game.claim_starter()==0)
 	game.demo=false
+	assert(game.login(Game.Account.guest()))
+	game.data.intro=Game.Intro.DONE
+	assert(game.claim_starter()==0)
 	var vendor=Shop.new(game)
 	for i in [1,2,14,8]:
 		var order=vendor.offer("spirit",i)

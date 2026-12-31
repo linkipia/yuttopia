@@ -27,15 +27,15 @@ func _ready():
 func t(ko,en):
 	return game.text([ko,en])
 
-func plate(parent,y,beside=false):
+func plate(parent,y):
 	var title=d.nickname if d.nickname!="" else t("닉네임 설정","Set nickname")
 	var font=nick_font if d.nickname!="" else ui.typeface(title)
-	var fs=34 if beside else 28
+	var fs=34
 	var wide=font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
-	var leading=53 if beside else 13
-	var w=clampf(wide+leading+73,256 if beside else 185,488 if beside else 327)
-	var h=65 if beside else 46
-	var p=ui.group(parent,74 if beside else (720-w)/2,y,w,h)
+	var leading=53
+	var w=clampf(wide+leading+73,256,488)
+	var h=65
+	var p=ui.group(parent,74,y,w,h)
 	p.name="PlayerName"
 	ui.panel(p,0,0,w,h,"10365bed",h/2,"ffde84",3,3)
 	var text=ui.label(p,title,leading,0,w-leading-51,h,fs,CREAM)

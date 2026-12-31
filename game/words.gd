@@ -1,6 +1,13 @@
 extends RefCounted
 ## Local game text in ja, zh, fr, de, pt-BR, id, es-MX, th and fil.
 const PACK={
+	"Sign in with Google":["Google でログイン","使用 Google 继续","Se connecter avec Google","Mit Google anmelden","Entrar com o Google","Masuk dengan Google","Iniciar sesión con Google","ลงชื่อเข้าใช้ด้วย Google","Mag-sign in gamit ang Google"],
+	"Play as guest":["ゲストでプレイ","本机游戏","Jouer en invité","Als Gast spielen","Jogar como visitante","Main sebagai tamu","Jugar como invitado","เล่นในฐานะผู้เยี่ยมชม","Maglaro bilang bisita"],
+	"Saved only on this device":["この端末にのみ保存","仅在此设备上保存","Enregistré sur cet appareil uniquement","Nur auf diesem Gerät gespeichert","Salvo apenas neste dispositivo","Hanya tersimpan di perangkat ini","Solo se guarda en este dispositivo","บันทึกในอุปกรณ์นี้เท่านั้น","Sa device na ito lang naka-save"],
+	"Signing in":["ログイン中","正在进入游戏","Connexion en cours","Anmeldung läuft","Entrando","Sedang masuk","Iniciando sesión","กำลังลงชื่อเข้าใช้","Nagsa-sign in"],
+	"Google sign-in needs setup":["Google ログインの設定が必要です","需要设置 Google","Connexion Google à configurer","Google-Anmeldung einrichten","Configure o login do Google","Login Google perlu disiapkan","Falta configurar el inicio con Google","ต้องตั้งค่าการลงชื่อเข้าใช้ Google","I-set up muna ang Google sign-in"],
+	"Could not sign in. Please try again.":["ログインできません。もう一度！","无法进入游戏，请重试","Connexion impossible. Réessayez.","Anmeldung fehlgeschlagen. Erneut versuchen.","Falha ao entrar. Tente novamente.","Gagal masuk. Coba lagi.","No se pudo iniciar sesión. Inténtalo de nuevo.","ลงชื่อเข้าใช้ไม่ได้ โปรดลองอีกครั้ง","Hindi makapag-sign in. Subukan muli."],
+	"Unable to save":["保存できません","无法保存","Enregistrement impossible","Speichern fehlgeschlagen","Não foi possível salvar","Gagal menyimpan","No se pudo guardar","บันทึกไม่ได้","Hindi ma-save"],
 	"Toll":["通行料","过路费","Péage","Maut","Pedágio","Tol","Peaje","ค่าผ่านทาง","Bayad sa daan"],
 	"Board pay %d%%":["盤の収入 %d%%","棋盘收入 %d%%","Gains %d%%","Ertrag %d%%","Ganhos %d%%","Hasil %d%%","Ganancia %d%%","รายได้ %d%%","Kita %d%%"],
 	"Lucky wheel":["幸運のルーレット","幸运转盘","Roue de la chance","Glücksrad","Roda da sorte","Roda keberuntungan","Ruleta de la suerte","วงล้อนำโชค","Gulong ng suwerte"],
@@ -121,6 +128,7 @@ const PACK={
 	"     Throws +":["     投げる回数 +","     投掷 +","     Lancers +","     Würfe +","     Jogadas +","     Lemparan +","     Tiradas +","     ครั้งโยน +","     Hagis +"],
 	"Great!":["やった！","太好了！","Super !","Prima!","Ótimo!","Bagus!","¡Genial!","เยี่ยม!","Ayos!"],
 	"Blossom bonus":["花ボーナス","鲜花奖励","Bonus floral","Blütenbonus","Bônus de flores","Bonus bunga","Bono floral","โบนัสดอกไม้","Bonus na bulaklak"],
+	"Rewards ×%d":["報酬 ×%d","奖励 ×%d","Gains ×%d","Gewinn ×%d","Prêmios ×%d","Hadiah ×%d","Premios ×%d","รางวัล ×%d","Gantimpala ×%d"],
 	"Blossom festival":["花祭り","花朵庆典","Fête des fleurs","Blütenfest","Festa das flores","Festival bunga","Fiesta de flores","เทศกาลดอกไม้","Pista ng bulaklak"],
 	"1 bloom per move, 4 on a flower or a lap.\n%d blooms open 1 chest for coins and +1 throw.":["移動で1輪、花マスと一周で4輪。\n%d輪で宝箱1個。コインと1投を獲得！","移动得1朵花，花格或跑完一圈得4朵。\n%d朵花开1个宝箱，获得金币和1次投掷。","1 fleur par coup, 4 sur une fleur ou en fin de tour.\n%d fleurs = 1 coffre, des pièces et 1 lancer.","1 Blüte pro Zug, 4 auf Blütenfeldern oder im Ziel.\n%d Blüten = 1 Truhe mit Münzen und 1 Wurf.","1 flor por jogada, 4 na casa de flor ou ao dar a volta.\n%d flores = 1 baú com moedas e 1 jogada.","1 per langkah, 4 di petak bunga atau saat finis.\n%d bunga = 1 peti berisi koin dan 1 lemparan.","1 flor por paso, 4 en una flor o al dar la vuelta.\n%d flores = 1 cofre con monedas y 1 tirada.","เดินได้ 1 ดอก ช่องดอกไม้หรือครบรอบได้ 4 ดอก\n%d ดอก เปิดหีบ 1 ใบ ได้เหรียญและโยนเพิ่ม 1 ครั้ง","Isa bawat galaw, apat sa bulaklak o sa bawat ikot.\n%d bulaklak = 1 baul na may barya at 1 hagis."],
 	"Throw multiplier":["投げる倍率","投掷倍率","Multiplicateur","Wurffaktor","Multiplicador","Pengali lemparan","Multiplicador","ตัวคูณการโยน","Dami ng hagis"],
@@ -306,6 +314,7 @@ const PACK={
 	"Do":["ド","道","Do","Do","Do","Do","Do","โด","Do"],
 	"Gae":["ゲ","开","Gae","Gae","Gae","Gae","Gae","แก","Gae"],
 	"Geol":["ゴル","杰","Geol","Geol","Geol","Geol","Geol","กอล","Geol"],
+	"YUT":["ユッ","优特","YOUTE","JUT","IUT","YUT","YUT","ยุต","YUT"],
 	"Yut":["ユッ","柶","Yut","Yut","Yut","Yut","Yut","ยุต","Yut"],
 	"Mo":["モ","牡","Mo","Mo","Mo","Mo","Mo","โม","Mo"],
 	"Scholar Tiger":["学者白虎","书生白虎","Tigre savant","Gelehrter Tiger","Tigre sábio","Harimau bijak","Tigre sabio","เสือบัณฑิต","Tigreng pantas"],

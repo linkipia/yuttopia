@@ -21,6 +21,7 @@ func tap_card(id):
 func run():
 	ui=load("res://game/main.tscn").instantiate()
 	root.add_child(ui)
+	assert(ui.game.login(ui.game.Account.guest()))
 	g=ui.game
 	d=g.data
 	d.sfx=false
@@ -42,12 +43,13 @@ func run():
 	await tap_card(1)
 	assert(ui.modal=="spirit")
 	await ui.snap("team-choose")
-	await ui.tap_point(476,mid+303)
+	# The former map area now belongs to the full-width ticket button.
+	await ui.tap_point(200,mid+303)
 	assert(ui.modal=="ticket_confirm" and d.spirit_ticket)
 	await ui.snap("team-confirm")
 	await ui.tap_point(172,mid+271)
 	assert(ui.modal=="spirit" and d.spirit_ticket and d.beasts[1]==0)
-	await ui.tap_point(476,mid+303)
+	await ui.tap_point(360,mid+303)
 	var before=[d.coins,d.energy,d.stars]
 	await ui.tap_point(450,mid+271)
 	assert(ui.modal=="" and not d.spirit_ticket and d.team==[4,1] and ui.table.pieces.size()==2)

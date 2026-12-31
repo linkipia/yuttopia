@@ -33,7 +33,10 @@ func test():
 		for dest in ["home","board"]:
 			ui.show_page(dest)
 			await process_frame
-			var plate=(ui.world if dest=="home" else ui.hud).get_node("PlayerName")
+			if dest=="home":
+				assert(not ui.world.has_node("PlayerName"))
+				continue
+			var plate=ui.hud.get_node("PlayerName")
 			var caption=plate.get_child(1)
 			assert(caption.text==example)
 			assert(plate.position.x+plate.size.x<600)

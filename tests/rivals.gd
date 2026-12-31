@@ -59,6 +59,7 @@ func run():
 	check_targets()
 	var ui=load("res://game/main.tscn").instantiate()
 	root.add_child(ui)
+	assert(ui.game.login(ui.game.Account.guest()))
 	var g=ui.game
 	var d=ui.d
 	d.lang=0

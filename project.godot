@@ -30,6 +30,15 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=1
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/google_signin/plugin.cfg")
+
+[login]
+
+google/desktop_client_id="99402096088-68up1u2qc4n5ikqga36ku289kumgsjg0.apps.googleusercontent.com"
+google/android_web_client_id="99402096088-sbc2brs3vknektde228a4df5bfhl1ash.apps.googleusercontent.com"
+
 [rendering]
 
 renderer/rendering_method="mobile"
