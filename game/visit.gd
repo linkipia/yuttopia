@@ -146,12 +146,12 @@ func make_reel(column,steps):
 				var id=d.npc.spirit if final else randi_range(0,game.BEASTS.size()-1)
 				ui.icon(strip,ui.spirit_icon(id),wide/2-55,y-55,110)
 			1:
-				var nick=d.npc.nick if final else game.HANDLES.pick_random()+str(randi_range(10,999))
-				ui.label(strip,nick,8,y-42,wide-16,84,31,BLUE)
+				var country=d.npc.city/game.Region.PER if final else randi_range(0,game.Region.COUNTRIES.size()-1)
+				ui.flag(strip,country,wide/2-30,y-49,60)
+				ui.label(strip,game.text(game.Region.COUNTRIES[country]),7,y-1,wide-14,58,29,INK)
 			2:
 				var city=d.npc.city if final else randi_range(0,game.CITIES.size()-1)
-				ui.flag(strip,city/game.Region.PER,wide/2-27,y-48,54)
-				ui.label(strip,game.text(game.CITIES[city]),7,y-2,wide-14,58,29,INK)
+				ui.label(strip,game.text(game.CITIES[city]),7,y-42,wide-14,84,31,BLUE)
 	ui.grad(window,0,0,wide,90,"451634bb","4516340d")
 	ui.grad(window,0,230,wide,90,"4516340d","451634bb")
 	return strip
