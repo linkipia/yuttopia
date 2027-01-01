@@ -11,7 +11,7 @@ const SURFACE=preload("res://game/porcelain.gdshader")
 const HILLS=["res://art/cities.png","res://art/us.png","res://art/jp.png","res://art/cn.png","res://art/fr.png","res://art/gb.png","res://art/de.png","res://art/br.png","res://art/id.png","res://art/mx.png","res://art/th.png","res://art/ph.png"]
 const SKY_ROWS=[[0,341,663,959,1254],[0,345,644,944,1254],[0,337,654,953,1254],[0,314,627,940,1254],[0,340,654,958,1254],[0,313,627,940,1254],[0,332,645,946,1254],[0,313,627,940,1254],[0,313,627,940,1254],[0,313,627,940,1254],[0,313,627,940,1254],[0,313,627,940,1254]]
 const WORLD=preload("res://art/world.png")
-const FESTIVAL=preload("res://art/festival.png")
+const FESTIVAL="res://art/festival.png"
 const BLOSSOM_CHESTS=preload("res://art/blossom_chests.png")
 const GLOBE=preload("res://art/globe.png")
 const VILLAGE_ICON=[4,34,35,36,43,44,45,46,47,48,49,50]
@@ -19,7 +19,7 @@ const SONGS=["res://audio/festival.ogg","res://audio/us.ogg","res://audio/jp.ogg
 const TITLE_MUSIC="res://audio/title.ogg"
 var fade_music:Tween
 const LEGENDS=preload("res://art/legends.png")
-const MARKET=preload("res://art/market.png")
+const MARKET="res://art/market.png"
 const Region=preload("res://game/regions.gd")
 const GRASS=Region.LAND
 const HORIZON=Region.WATER
@@ -54,6 +54,7 @@ var H=1280.0
 var top=0.0
 var foot=0.0
 var icons=[]
+var optional_icons={}
 var blossom_start:int
 var nav_start:int
 var music=AudioStreamPlayer.new()
@@ -89,15 +90,11 @@ func setup(testing):
 		a.filter_clip=true
 		icons.append(a)
 	for i in 9:
-		var a=AtlasTexture.new()
-		a.atlas=MARKET
 		var xs=[3,419,831,1252]
 		var ys=[0,422,831,1252]
 		var col=i%3
 		var row=i/3
-		a.region=Rect2(xs[col]+2,ys[row],xs[col+1]-xs[col]-4,ys[row+1]-ys[row]-2)
-		a.filter_clip=true
-		icons.append(a)
+		reserve_icon(MARKET,Rect2(xs[col]+2,ys[row],xs[col+1]-xs[col]-4,ys[row+1]-ys[row]-2))
 	# Preserve landmark IDs 34–36 and the six festival item IDs 37–42.
 	for i in 3:
 		var a=AtlasTexture.new()
@@ -106,7 +103,7 @@ func setup(testing):
 		a.region=Rect2(xs[i]+3,3,xs[i+1]-xs[i]-6,429)
 		a.filter_clip=true
 		icons.append(a)
-	append_icon_grid(FESTIVAL,3,2)
+	reserve_grid(FESTIVAL,3,2)
 	for i in 9:
 		var a=AtlasTexture.new()
 		a.atlas=GLOBE
@@ -119,11 +116,11 @@ func setup(testing):
 		icons.append(a)
 	# Sprite coordinates were authored on 1254px sheets. Keep the same crops at import sizes.
 	for sprite in icons:
-		if sprite.atlas==SHEET or sprite.atlas==FESTIVAL:continue
+		if sprite==null or sprite.atlas==SHEET:continue
 		var factor=sprite.atlas.get_width()/1254.0
 		sprite.region=Rect2(sprite.region.position*factor,sprite.region.size*factor)
-	for sheet in [preload("res://art/spirits0.png"),preload("res://art/spirits1.png")]:
-		append_icon_grid(sheet,3,2)
+	for sheet in ["res://art/spirits0.png","res://art/spirits1.png"]:
+		reserve_grid(sheet,3,2)
 	blossom_start=icons.size()
 	append_icon_grid(BLOSSOM_CHESTS,4,2)
 	icons.append(preload("res://art/toll.png"))
@@ -143,6 +140,36 @@ func setup(testing):
 		var a=AudioStreamPlayer.new()
 		add_child(a)
 		tracks.append(a)
+
+# Only live controls own the large store, event and spirit sheets. Keep the
+# stable item IDs, with a weak reference for repeated symbols on the same page.
+func reserve_icon(path:String, rect:Rect2, grid:Vector2=Vector2.ZERO):
+	optional_icons[icons.size()]={"path":path,"rect":rect,"grid":grid,"ref":null}
+	icons.append(null)
+
+func reserve_grid(path:String,columns:int,rows:int):
+	for row in rows:
+		for col in columns:
+			reserve_icon(path,Rect2(col,row,1,1),Vector2(columns,rows))
+
+func icon_texture(id:int) -> Texture2D:
+	if icons[id]!=null:return icons[id]
+	var info=optional_icons[id]
+	if info.ref!=null:
+		var existing=info.ref.get_ref()
+		if existing!=null:return existing
+	var a=AtlasTexture.new()
+	a.atlas=load(info.path)
+	a.filter_clip=true
+	var rect:Rect2=info.rect
+	if info.grid==Vector2.ZERO:
+		var scale_px=a.atlas.get_width()/1254.0
+		a.region=Rect2(rect.position*scale_px,rect.size*scale_px)
+	else:
+		var cell=a.atlas.get_size()/info.grid
+		a.region=Rect2(rect.position*cell,cell).grow(-3)
+	info.ref=weakref(a)
+	return a
 
 func append_icon_grid(sheet:Texture2D,columns:int,rows:int):
 	var cell=sheet.get_size()/Vector2(columns,rows)
@@ -364,7 +391,7 @@ func grad(parent,x,y,w,h,c1,c2):
 
 func icon(parent,id,x,y,s):
 	var n=place(parent,TextureRect.new(),x,y,s,s)
-	n.texture=icons[id]
+	n.texture=icon_texture(id)
 	n.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	n.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	n.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS

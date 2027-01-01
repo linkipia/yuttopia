@@ -107,7 +107,13 @@ func exit_game():
 
 func _unhandled_key_input(e):
 	if not e.pressed or e.echo:return
-	if e.keycode==KEY_ESCAPE:back()
+	if e.keycode==KEY_ESCAPE:
+		back()
+		return
+	if section=="home" and modal=="" and game.signed_in():
+		get_viewport().set_input_as_handled()
+		start_from_title()
+		return
 	if pilot.active or busy or section!="board" or modal!="":return
 	if e.keycode==KEY_SPACE:roll()
 	if e.keycode>=KEY_1 and e.keycode<=KEY_4:choose(e.keycode-KEY_1)
@@ -146,6 +152,7 @@ func reset_page(name_):
 	modal=""
 	table=null
 	cast_view=null
+	landmark_images.clear()
 	tab_alerts.clear()
 	tab_buttons.clear()
 	toss_control=null
@@ -173,17 +180,26 @@ func home():
 	start_music(true)
 	paint("cover")
 	var header=maxf(top+8.0,22.0)
-	cog(world,623,header)
 	if not game.signed_in():
+		cog(world,623,header)
 		login_buttons()
 		if google_login.active:google_pending()
 		return
-	var cta=group(world,142,H-185-foot,436,119)
-	surface(cta,0,0,436,119,"fff9bc","ffca38",58,9,11)
-	label(cta,t("시작","PLAY"),15,-6,406,119,52,"7c3a22")
-	hit(cta,0,0,436,119,play,cta)
-	cta.set_meta("base",cta.position.y)
-	toss_control=cta
+	# Leave the painted title unobstructed. Settings sit above the tap area.
+	var prompt=label(world,"PRESS ANY KEY",44,H-foot-185,632,95,42,"ffffff","08547a",5)
+	prompt.name="TitlePrompt"
+	prompt.add_theme_font_override("font",LATIN)
+	prompt.add_theme_font_size_override("font_size",42)
+	var pulse=prompt.create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	pulse.tween_property(prompt,"modulate:a",0.63,1.1)
+	pulse.tween_property(prompt,"modulate:a",1.0,1.1)
+	hit(world,0,0,720,H,start_from_title,null,false).accessibility_name=prompt.text
+	cog(world,623,header)
+
+func start_from_title():
+	if section!="home" or modal!="" or busy or closing or not game.signed_in():return
+	sfx("tap",1.0,-6)
+	play()
 
 func login_buttons():
 	var bottom=H-maxf(foot,12)
@@ -281,8 +297,6 @@ func cog(parent,x,y):
 func play():
 	if busy or not game.signed_in():return
 	login_id+=1
-	if section=="home":
-		start_music()
 	game.refresh()
 	var first=game.claim_starter()
 	board()
@@ -404,6 +418,7 @@ func display_view(parent,v,y):
 	return display
 
 func board():
+	if section=="home":start_music()
 	reset_page("board")
 	paint("board")
 	nav()
@@ -857,7 +872,6 @@ func village(completed_city=-1):
 	list_y=tab_top-356
 	village_list=group(world,0,list_y,720,356)
 	# Reuse one static miniature per site through all five upgrade steps.
-	landmark_images.clear()
 	for i in 5:
 		var thumbnail=View.instantiate()
 		world.add_child(thumbnail)

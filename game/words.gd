@@ -1,7 +1,6 @@
 extends RefCounted
 ## Local game text in ja, zh, fr, de, pt-BR, id, es-MX, th and fil.
 const PACK={
-	"PLAY":["スタート","开始","JOUER","SPIELEN","JOGAR","MAIN","JUGAR","เล่น","MAGLARO"],
 	"Sign in with Google":["Google でログイン","使用 Google 继续","Se connecter avec Google","Mit Google anmelden","Entrar com o Google","Masuk dengan Google","Iniciar sesión con Google","ลงชื่อเข้าใช้ด้วย Google","Mag-sign in gamit ang Google"],
 	"Play as guest":["ゲストでプレイ","本机游戏","Jouer en invité","Als Gast spielen","Jogar como visitante","Main sebagai tamu","Jugar como invitado","เล่นในฐานะผู้เยี่ยมชม","Maglaro bilang bisita"],
 	"Saved only on this device":["この端末にのみ保存","仅在此设备上保存","Enregistré sur cet appareil uniquement","Nur auf diesem Gerät gespeichert","Salvo apenas neste dispositivo","Hanya tersimpan di perangkat ini","Solo se guarda en este dispositivo","บันทึกในอุปกรณ์นี้เท่านั้น","Sa device na ito lang naka-save"],

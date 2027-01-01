@@ -65,7 +65,10 @@ func check():
 	ui.top=67
 	ui.foot=45
 	ui.home()
-	assert(not ui.world.has_node("GuestLogin") and is_instance_valid(ui.toss_control))
+	assert(not ui.world.has_node("GuestLogin") and ui.toss_control==null)
+	var prompt=ui.world.get_node("TitlePrompt")
+	assert(prompt is Label and prompt.text=="PRESS ANY KEY")
+	assert(prompt.position.y+prompt.size.y<=ui.H-ui.foot)
 	await ui.snap(stem+"-safe")
 	ui.settings()
 	assert(ui.pop.find_child("GoogleLogin",true,false)!=null)
@@ -77,15 +80,28 @@ func check():
 	assert(ui.pop.find_child("GoogleLogin",true,false)==null)
 	ui.dismiss()
 	ui.game.account=guest
-	await ui.tap_point(80,ui.top+38)
-	assert(ui.modal=="")
 	await ui.tap_point(659,ui.top+38)
 	assert(ui.modal=="settings")
 	await ui.tap_point(487,ui.H/2-322)
 	assert(ui.modal=="languages")
 	ui.dismiss()
-	await ui.tap_point(356,ui.toss_control.position.y+74)
+	await ui.tap_point(356,prompt.position.y+48)
 	assert(ui.section=="board")
+	ui.home()
+	await ui.tap_point(80,ui.top+38)
+	assert(ui.section=="board")
+	ui.home()
+	var key=InputEventKey.new()
+	key.keycode=KEY_SPACE
+	key.pressed=true
+	ui.settings()
+	ui.get_viewport().push_input(key,true)
+	assert(ui.section=="home" and ui.modal=="settings")
+	ui.dismiss()
+	var before=ui.d.energy
+	ui.get_viewport().push_input(key,true)
+	assert(ui.section=="board" and ui.d.energy==before)
+	print("Full-screen tap, text tap, keyboard and settings input separation passed")
 	print("Title OK ",dims," safe inset, language, settings and PLAY")
 	# The fixed-FPS test can finish before the audio thread has mixed the last fade.
 	ui.d.music=false

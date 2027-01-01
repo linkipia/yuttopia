@@ -334,7 +334,7 @@ func practice():
 	seq.tween_callback(ready_to_play)
 
 func flash(index,on):
-	buttons[index].texture=ui.icons[16 if on else 63]
+	buttons[index].texture=ui.icon_texture(16 if on else 63)
 	if on:ui.sfx("spark",0.9+index*0.17,-8)
 
 func ready_to_play():
