@@ -30,28 +30,36 @@ func t(ko,en):
 func plate(parent,y):
 	var title=d.nickname if d.nickname!="" else t("닉네임 설정","Set nickname")
 	var font=nick_font if d.nickname!="" else ui.typeface(title)
-	var fs=34
-	var wide=font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
-	var leading=53
-	var w=clampf(wide+leading+73,256,488)
-	var h=65
-	var p=ui.group(parent,74,y,w,h)
+	if d.nickname=="" and title.length()>10:
+		var parts=title.split(" ")
+		if parts.size()>1:
+			var split=ceili(parts.size()/2.0)
+			title=" ".join(parts.slice(0,split))+"\n"+" ".join(parts.slice(split))
+	var fs=27
+	var p=ui.group(parent,111,y,133,70)
 	p.name="PlayerName"
-	ui.panel(p,0,0,w,h,"10365bed",h/2,"ffde84",3,3)
-	var text=ui.label(p,title,leading,0,w-leading-51,h,fs,CREAM)
+	p.clip_contents=true
+	var wide=font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
+	if d.nickname=="":
+		ui.panel(p,0,0,133,70,"00000000",20)
+		ui.label(p,title,0,0,133,70,23,"203e5a")
+		ui.hit(p,0,0,133,70,edit,p).accessibility_name=title.replace("\n"," ")
+		return
+	fs=clampi(floori(fs*129.0/maxf(wide,1)),21,fs)
+	wide=ceilf(font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x)+4
+	ui.panel(p,0,0,133,70,"00000000",20)
+	var text=ui.label(p,title,0,0,maxf(wide,133),70,fs,"203e5a")
 	text.add_theme_font_override("font",font)
-	text.add_theme_font_size_override("font_size",clampi(floori(fs*(w-leading-59)/maxf(wide,1)),10,fs))
-	# Pencil beside the name is part of the same touch target.
-	var pencil=ui.group(p,w-31,h/2,11,28)
-	pencil.rotation=0.68
-	ui.panel(pencil,-5,-14,10,23,"ffca43",3)
-	ui.panel(pencil,-5,-14,10,6,"ff8972",2)
-	ui.panel(pencil,-5,-9,10,3,"fff6dc",1)
-	var tip=Polygon2D.new()
-	tip.polygon=PackedVector2Array([Vector2(-5,8),Vector2(5,8),Vector2(0,15)])
-	tip.color=Color(CREAM)
-	pencil.add_child(tip)
-	ui.hit(p,0,-4,w,h+8,edit,p)
+	text.add_theme_font_size_override("font_size",fs)
+	# Long names travel once on entry. Keep the plate quiet between turns.
+	if wide>133:
+		var reveal=p.create_tween().set_trans(Tween.TRANS_SINE)
+		reveal.tween_interval(1.65)
+		reveal.tween_property(text,"position:x",133-wide,maxf(1.8,(wide-133)/46))
+		reveal.tween_interval(1.15)
+		reveal.tween_property(text,"position:x",0.0,0.55)
+	var b=ui.hit(p,0,0,133,70,edit,p)
+	b.accessibility_name=title
 
 func is_editing():
 	return is_instance_valid(field) and field.is_inside_tree()

@@ -1,6 +1,8 @@
 extends SubViewport
 const Track=preload("res://game/track.gd")
 const Catalog=preload("res://game/mesh_catalog.gd")
+const Garden=preload("res://game/garden.gd")
+const Lacquer=preload("res://game/miniature.gdshader")
 var lens=Camera3D.new()
 var pivot=Node3D.new()
 var sun=DirectionalLight3D.new()
@@ -11,6 +13,8 @@ var deeds={}
 var foes=[]
 var buildings=[]
 var sticks=[]
+var cast_shadows=[]
+var landscape
 var game
 var icons
 var town=false
@@ -28,10 +32,28 @@ var royal
 var spin=true
 var boat_ids=[]
 
+# The mobile RGB10_A2 target offers only four transparency steps. An HDR
+# subviewport keeps the cast shadows smooth. Convert linear render values to
+# the parent canvas' display curve just once, including on the one-frame cards.
+static var display_curve:GradientTexture1D
+func setup_colour():
+	if RenderingServer.get_current_rendering_method()=="gl_compatibility":return
+	use_hdr_2d=true
+	if display_curve==null:
+		display_curve=GradientTexture1D.new()
+		var ramp=Gradient.new()
+		for i in range(1,128):
+			var f=i/128.
+			var tint=Color(f,f,f).linear_to_srgb()
+			ramp.add_point(f,tint)
+		display_curve.gradient=ramp
+	lens.environment.adjustment_enabled=true
+	lens.environment.adjustment_color_correction=display_curve
+
 func _ready():
-	if OS.has_feature("mobile") or "--lite" in OS.get_cmdline_user_args():
+	if OS.has_feature("mobile") or get_tree().root.size.x>800 or "--lite" in OS.get_cmdline_user_args():
 		# Match the width of the portrait board on the device. Keep 2x MSAA.
-		var width=clampi(get_tree().root.size.x,800,1080)
+		var width=clampi(get_tree().root.size.x,900,1440)
 		size=Vector2i(width,width)
 		msaa_3d=Viewport.MSAA_2X
 	add_child(pivot)
@@ -41,24 +63,26 @@ func _ready():
 	lens.size=10.92
 	lens.current=true
 	lens.environment=Environment.new()
+	setup_colour()
 	lens.environment.background_mode=Environment.BG_COLOR
 	lens.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	lens.environment.ambient_light_color=Color("fff2ff")
-	lens.environment.ambient_light_energy=0.345
+	lens.environment.ambient_light_color=Color("d6e6ff")
+	lens.environment.ambient_light_energy=0.46
 	add_child(sun)
-	sun.light_color=Color("ffefda")
-	sun.light_energy=0.95
-	sun.rotation_degrees=Vector3(-53,-29,0)
+	sun.light_color=Color("ffe7c3")
+	sun.light_energy=0.92
+	sun.rotation_degrees=Vector3(-51,-39,0)
 	sun.shadow_enabled=true
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance=28
+	sun.directional_shadow_max_distance=25
 	sun.shadow_bias=0.03
-	sun.shadow_blur=2.0
+	sun.shadow_blur=1.72
+	sun.shadow_opacity=0.81
 	var rim=DirectionalLight3D.new()
 	add_child(rim)
-	rim.rotation_degrees=Vector3(-22,133,0)
-	rim.light_color=Color("adffff")
-	rim.light_energy=0.383
+	rim.rotation_degrees=Vector3(-18,127,0)
+	rim.light_color=Color("e2f9ff")
+	rim.light_energy=0.51
 	aim(57)
 
 func aim(degrees):
@@ -74,6 +98,15 @@ func mesh(key,at=Vector3.ZERO):
 	var n=MeshInstance3D.new()
 	if not geometry.has(key):geometry[key]=load(Catalog.path(key))
 	n.mesh=geometry[key]
+	if key.begins_with("place_") or key.begins_with("plot") or key.begins_with("town") or key.begins_with("park"):
+		var mat=ShaderMaterial.new()
+		mat.shader=Lacquer
+		var bounds=n.get_aabb()
+		mat.set_shader_parameter("height",maxf(bounds.size.y,0.01))
+		mat.set_shader_parameter("floor_y",bounds.position.y)
+		mat.set_shader_parameter("foundation",key.begins_with("park") or key.begins_with("town"))
+		mat.set_shader_parameter("plot",key.begins_with("plot"))
+		n.material_override=mat
 	n.position=at
 	pivot.add_child(n)
 	return n
@@ -96,6 +129,9 @@ func prepare(g,sheet):
 	mesh("board")
 	var location=g.lvl()
 	mesh("park%d"%location,Vector3.UP*0.15)
+	var garden=Garden.new()
+	pivot.add_child(garden)
+	garden.setup(location,true)
 	for i in 4:
 		var kind=Region.TYPES[location][[4,0,2,1][i]]
 		var center=Basis(Vector3.UP,i*PI/2)*Vector3(0.26,0.163,-2.43)
@@ -109,7 +145,7 @@ func prepare(g,sheet):
 		if Track.district(i)>=0:
 			deeds[i]=mesh("deed",p-Track.inland(i)*0.525+Vector3.UP*0.484)
 			p+=Track.inland(i)*0.178
-		if i in [5,10]:p.z-=0.163
+		if i in [5,10,15]:p.z+=0.053
 		marks.append(signpost(iconic,p+Vector3.UP*0.546,diameter))
 	for id in g.data.team:
 		var model=id+15 if id<4 and g.data.worn[id] else id
@@ -146,16 +182,32 @@ func sync():
 		deeds[k].visible=d.lots.has(k)
 	for i in 29:marks[i].visible=(waiting==0 if i==0 else not d.slots.has(i)) and not d.foes.has(i)
 	for i in 3:
-		foes[i].position=Track.spot(d.foes[i])+Vector3.UP*0.79
+		foes[i].position=Track.spot(d.foes[i])+Vector3(0,0.92,0.143)
 
-func village(g,which=-1,levels=[],animate=true):
+# Each build card borrows a one-frame render of its city's actual model.
+func landmark_thumbnail(city_id:int,idx:int) -> void:
+	size=Vector2i(192,192)
+	sun.shadow_enabled=false
+	aim(26)
+	var n=mesh("place_"+Region.TYPES[city_id][idx])
+	n.rotation.y=-0.36
+	var bounds=(lens.global_transform.affine_inverse()*n.transform)*n.get_aabb()
+	lens.size=maxf(bounds.size.x,bounds.size.y)*1.015
+	lens.position+=lens.basis*Vector3(bounds.get_center().x,bounds.get_center().y,0)
+	set_process(false)
+	render_target_update_mode=SubViewport.UPDATE_ONCE
+
+func village(g,which=-1,levels=[],animate=true,expanded=false):
 	town=true
 	game=g
 	city=g.lvl() if which<0 else which
 	spin=animate
-	lens.size=12.22
-	aim(36)
+	lens.size=11.08 if expanded else 12.22
+	aim(39 if expanded else 36)
 	mesh("town%d"%city)
+	landscape=Garden.new()
+	pivot.add_child(landscape)
+	landscape.setup(city,false)
 	for i in 5:
 		var key=Region.TYPES[city][i]
 		var p=Region.lot(city,i)
@@ -171,6 +223,9 @@ func village(g,which=-1,levels=[],animate=true):
 		buildings.append(n)
 		set_level(i,levels[i] if levels.size()==5 else g.data.build[i])
 	pivot.position.y=-0.71
+	if expanded:
+		landscape.local_motion()
+		pivot.position.y=-0.61
 
 const U_OFFSET=Vector3(0,0.123,0)
 func lot_point(i):
@@ -185,7 +240,7 @@ func set_level(i,level,bounce=false):
 	if key in ["bigben","eiffel"]:scale_*=0.82
 	n.visible=level>0
 	var plot=plots[i]
-	plot.visible=(city>=8 and level==0) or (level>0 and not (i in boat_ids or key in ["bridge","cable","peak","redbridge","golden","snow","pyramid"]))
+	plot.visible=level==0 or not (i in boat_ids or key in ["bridge","cable","peak","redbridge","golden","snow","pyramid"])
 	if plot.visible:
 		plot.mesh=load("res://models/plot%d.res"%level)
 		plot.scale=Vector3.ONE*(0.97 if level==0 else scale_)
@@ -199,10 +254,23 @@ func upgrade(i):
 
 func prepare_throw(g):
 	game=g
+	# The throw's projected shadows are drawn directly beneath the four sticks.
+	sun.shadow_enabled=false
 	aim(76)
 	lens.size=7.78
 	for j in 4:
 		sticks.append(mesh("stick"))
+		var shadow=MeshInstance3D.new()
+		var surface=PlaneMesh.new()
+		surface.size=Vector2(1.72,4.21)
+		shadow.mesh=surface
+		var material=ShaderMaterial.new()
+		material.shader=Garden.Shadow
+		material.set_shader_parameter("stick",true)
+		shadow.material_override=material
+		shadow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pivot.add_child(shadow)
+		cast_shadows.append(shadow)
 	scatter(1.1)
 	set_process(false)
 	render_target_update_mode=SubViewport.UPDATE_ONCE
@@ -231,6 +299,11 @@ func scatter(t):
 		n.position=Vector3(x,2.87*rise+bounce,5.5*(1-horiz)+[0.32,-0.13,0.02,0.35][i])
 		n.rotation=Vector3((i%2*2-1)*TAU*(1-p)+bounce*1.3,[0.16,0.046,-0.056,-0.164][i],roll+(1-p)*TAU*(i%2+1))
 		n.scale=Vector3.ONE*(1+0.235*rise)
+		var shadow=cast_shadows[i]
+		shadow.position=Vector3(x+0.053+0.18*rise,-0.42,n.position.z+0.012)
+		shadow.rotation.y=n.rotation.y
+		shadow.scale=Vector3(1.+0.36*rise,1,1.-0.35*abs(sin(n.rotation.x)))
+		shadow.material_override.set_shader_parameter("air",rise)
 
 func pat(i):
 	pat_times[i]=elapsed
@@ -248,6 +321,7 @@ func _process(delta):
 		return
 	if town:
 		if spin:pivot.rotation.y=sin(elapsed*0.53)*0.088
+		if spin and landscape!=null:landscape.advance(elapsed)
 		for i in boat_ids:
 			buildings[i].position.y=0.04+sin(elapsed*2.23+i)*0.054
 			buildings[i].rotation.z=0.034*sin(elapsed*1.848+i)
@@ -262,7 +336,7 @@ func _process(delta):
 			pieces[i].position.y+=0.43*4.0*u*(1.0-u)
 			pieces[i].rotation.z+=0.19*sin(TAU*u)*(1 if i%2 else -1)
 	for i in foes.size():
-		foes[i].position.y=0.718+sin(elapsed*3+i*1.8)*0.072
+		foes[i].position.y=0.92+sin(elapsed*3+i*1.8)*0.072
 		foes[i].rotation.z=0.074*sin(elapsed*2.4+i)
 
 func leap(u,node,start,end):

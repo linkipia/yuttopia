@@ -74,10 +74,10 @@ func _process(delta):
 		game.refresh()
 		if not d.notice.is_empty() and section=="board" and modal=="" and not busy:check_extra()
 		if not could_toss and game.affordable() and section=="board" and not busy and d.pending<0:controls()
-		if section=="town" and is_instance_valid(income_label):income_label.text=t("수익 받기","Collect")+"  +"+countstr(game.income())
+		if section=="town" and is_instance_valid(income_label):fit_balance(income_label,t("수익 받기","Collect")+"  +"+countstr(game.income()),27,219)
 		if is_instance_valid(hud_timer):
-			hud_timer.text=game.time_left() if d.energy<game.CAP else t("가득","FULL")
-			hud_energy.text=balance_text()
+			fit_balance(hud_timer,game.time_left() if d.energy<game.CAP else t("가득","FULL"),19,82)
+			fit_balance(hud_energy,balance_text(),25,80)
 		if is_instance_valid(board_clock):refresh_clock()
 	if resize_dirty and not busy and not puzzle_lock and not player_name.is_editing():
 		resize_dirty=false
@@ -172,14 +172,16 @@ func home():
 	reset_page("home")
 	start_music(true)
 	paint("cover")
-	var sheet=load("res://art/tour_ui.png")
-	var header=maxf(top+8.0,28.0)
-	tour_button(sheet,Rect2(616,20,88,80),616,header-8,settings)
+	var header=maxf(top+8.0,22.0)
+	cog(world,623,header)
 	if not game.signed_in():
 		login_buttons()
 		if google_login.active:google_pending()
 		return
-	var cta=tour_button(sheet,Rect2(126,100,468,190),126,H-210-maxf(0,foot-22),play)
+	var cta=group(world,142,H-185-foot,436,119)
+	surface(cta,0,0,436,119,"fff9bc","ffca38",58,9,11)
+	label(cta,t("시작","PLAY"),15,-6,406,119,52,"7c3a22")
+	hit(cta,0,0,436,119,play,cta)
 	cta.set_meta("base",cta.position.y)
 	toss_control=cta
 
@@ -230,17 +232,6 @@ func google_finished(subject,reason):
 	elif reason!="cancel":
 		toast(t("로그인할 수 없어요. 다시 시도해 주세요","Could not sign in. Please try again."),13)
 
-func tour_button(sheet,crop,x,y,callback):
-	var face_texture=AtlasTexture.new()
-	face_texture.atlas=sheet
-	face_texture.region=Rect2(crop.position*1.5,crop.size*1.5)
-	face_texture.filter_clip=true
-	var surface=place(world,TextureRect.new(),x,y,crop.size.x,crop.size.y)
-	surface.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	surface.texture=face_texture
-	hit(surface,0,0,crop.size.x,crop.size.y,callback,surface)
-	return surface
-
 var login_id=0
 const COUNTRY_LANG=[0,1,2,3,4,1,5,6,7,8,9,10]
 
@@ -251,10 +242,10 @@ func language():
 		var i=COUNTRY_LANG[country]
 		var cell=group(p,35+(country%2)*282,143+(country/2)*129,270,113)
 		var chosen=i==d.lang and (i!=1 or country==(5 if d.country==5 else 1))
-		panel(cell,0,0,270,109,JADE if chosen else "f3ddb2",26,GOLD if chosen else "e5ac54",4,4)
-		icon(cell,VILLAGE_ICON[country],6,18,74)
+		panel(cell,0,0,270,109,"d7f9ef" if chosen else "edf4f7",25,"09ae94" if chosen else "",3 if chosen else 0)
+		flag(cell,country,19,36,49)
 		var title=Locale.NATIVE[i] if i!=1 else ("English (US)" if country==1 else "English (UK)")
-		label(cell,title,80,4,180,98,31,"ffffff" if chosen else BLUE)
+		label(cell,title,81,4,176,98,29,"007364" if chosen else INK)
 		hit(cell,0,0,270,113,set_language.bind(i,country),cell)
 	var system=Locale.defaults(OS.get_locale())
 	action(p,t("기기 언어","Device language"),81,930,463,98,set_language.bind(system[0],system[1]),"blue",32,51)
@@ -276,16 +267,16 @@ func set_language(i,country):
 
 func cog(parent,x,y):
 	var q=group(parent,x,y,76,76)
-	panel(q,1,3,74,74,"112344",40,"ffca48",3,5)
-	panel(q,5,6,66,64,"157696",34,"fff0a5",2)
+	if section=="home":panel(q,2,2,72,72,"134e7899",38,"ffffff96",2,3)
+	var ink="ffffff" if section=="home" else "40627a"
 	for i in 8:
-		var v=Vector2.from_angle(PI*i/4)*19
-		var tooth=panel(q,33+v.x,33+v.y,10,12,CREAM,2)
-		tooth.pivot_offset=Vector2(5,6)
+		var v=Vector2.from_angle(PI*i/4)*17
+		var tooth=panel(q,32.5+v.x,32.5+v.y,11,11,ink,3)
+		tooth.pivot_offset=Vector2(5.5,5.5)
 		tooth.rotation=PI*i/4
-	panel(q,18,18,40,40,CREAM,22)
-	panel(q,30,30,16,16,"114979",10)
-	hit(q,-1,-1,80,80,settings,q)
+	panel(q,19,19,38,38,"00000000",19,ink,10)
+	var button=hit(q,-2,-2,80,80,settings,q)
+	button.accessibility_name=t("설정","Settings")
 
 func play():
 	if busy or not game.signed_in():return
@@ -301,37 +292,43 @@ func play():
 func balance_text():
 	return "%d / %d"%[d.energy,game.CAP] if d.energy<=game.CAP else countstr(d.energy)
 
+func fit_balance(node,amount,max_size,width):
+	var font=node.get_theme_font("font")
+	var points=max_size
+	while points>12 and font.get_string_size(amount,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x>width-2:
+		points-=1
+	node.add_theme_font_size_override("font_size",points)
+	node.text=amount
+
 func topbar():
-	hud=group(world,0,top,720,180)
-	grad(hud,-620,-100-top,1960,250+top,"0d1b4836","0a2c4100")
-	var expanded=section=="board"
-	if expanded and d.intro==game.Intro.DONE:player_name.plate(hud,24)
-	panel(hud,21,15,94,94,"073257",47,"ffd055",5,6)
-	icon(hud,portrait(d.companion),22,12,90)
-	panel(hud,19,83,98,34,"105771",16,"ffda74",2)
-	label(hud,t("도감","Spirits"),19,81,98,37,22,CREAM,BLUE,2)
-	if d.spirit_ticket and d.beasts.has(0):badge(hud,87,10,36,"!")
-	hit(hud,13,7,101,112,collection)
-	var y=121 if expanded else 33
-	var left=44 if expanded else 140
-	var width=296 if expanded else 205
-	var energy_width=292 if expanded else 214
-	var end=381+energy_width
-	panel(hud,left,y,width,58,"302242ed",32,PALE,3,4)
-	icon(hud,0,left-22,y-11,78)
-	hud_cash=label(hud,countstr(d.coins),left+52,y-1,width-62,57,34 if expanded else 32,"fff0a5","652635",4)
-	panel(hud,381,y,energy_width,58,"172c56f5",32,PALE,3,4)
-	icon(hud,1,358,y-15,79)
-	hud_energy=label(hud,balance_text(),425,y-5,energy_width-67,50,31 if expanded else 29,"ffffff",INK,4)
-	hud_timer=label(hud,game.time_left() if d.energy<game.CAP else t("가득","FULL"),431,y+30,energy_width-88,30,20,"cdffb1",BLUE,4)
-	badge(hud,end-33,y+6,46,"+","0eab69")
-	hit(hud,354,y-14,energy_width+43,85,energy)
-	cog(hud,621,21)
+	hud=group(world,0,top,720,112)
+	hud.name="StatusBar"
+	var has_name=section=="board" and d.intro==game.Intro.DONE
+	surface(hud,16,21,688,82,"fffefa","fff8ed",41,2.2,8)
+	var avatar=group(hud,16,15,92,92)
+	panel(avatar,0,0,92,92,"fffefa",46,"ffffff",2,5)
+	surface(avatar,5,5,82,82,"a8f2e7","5dcccf",41)
+	icon(avatar,portrait(d.companion),-2,-3,96)
+	if d.spirit_ticket and d.beasts.has(0):badge(avatar,62,0,29,"!")
+	var book=hit(avatar,-6,-4,96,100,collection,avatar)
+	book.accessibility_name=t("도감","Spirits")
+	if has_name:player_name.plate(hud,27)
+	else:
+		label(hud,t("도감","Spirits"),113,23,112,76,27,BLUE)
+		hit(hud,110,23,114,76,collection)
+	for x in [250,430,617]:panel(hud,x,43,2,38,"d6dedf",1)
+	icon(hud,0,259,34,56)
+	hud_cash=label(hud,countstr(d.coins),312,29,111,65,30,INK)
+	icon(hud,1,437,32,57)
+	hud_energy=label(hud,balance_text(),489,24,80,46,25,INK)
+	hud_timer=label(hud,game.time_left() if d.energy<game.CAP else t("가득","FULL"),487,62,82,28,19,JADE)
+	badge(hud,570,42,39,"+","0bb58b")
+	hit(hud,434,22,181,81,energy)
+	cog(hud,621,23)
 
 func bar_title(txt,y=137):
 	var a=group(world,0,top+y,720,74)
-	panel(a,90,2,540,70,"12305cde",34,"ffcc52",4,6)
-	label(a,txt,112,2,496,66,40,CREAM,INK,5)
+	label(a,txt,32,0,656,72,45,"ffffff","164666",5)
 	return a
 
 func notify_ready():
@@ -352,24 +349,23 @@ func nav():
 		return
 	var base=group(world,0,tab_top,720,142)
 	tabs=base
-	panel(base,-460,3,1640,196+foot,"ffb733",0)
-	panel(base,-460,8,1640,194+foot,"ffe597",0)
-	grad(base,-460,12,1640,194+foot,"19547b","0c1d43")
+	panel(base,-460,4,1640,194+foot,"fffef9",0,"",0,0 if section=="board" else 8)
+	grad(base,-460,4,1640,166+foot,"fffef9","fff7e9")
 	var ids=["board","town","shop","map","quests"]
 	var names=[t("윷판","Board"),t("마을","Village"),t("상점","Shop"),t("여행","Journey"),t("임무","Quests")]
 	for i in 5:
 		var selected=ids[i]==section
 		var cell=group(base,i*144,0,144,138)
 		if selected:
-			panel(cell,5,-8,134,144,"082952",34,"ffe485",4,5)
-			panel(cell,10,-3,124,132,"018e96",30,"25d3ca",3)
-			panel(cell,13,-1,118,53,"ffffff20",20)
-		var sz=98 if selected else 85
-		icon(cell,[1,VILLAGE_ICON[d.country],29,5,15][i],72-sz/2,-12 if selected else 4,sz)
-		label(cell,names[i],4,85,136,43,29,PALE if selected else "ffffff",BLUE,4)
+			surface(cell,10,13,124,115,"d9f9f4","b9f1e4",29)
+			panel(cell,46,4,52,6,"06aa91",4)
+		var sz=82 if selected else 74
+		var symbol=icon(cell,[nav_start,VILLAGE_ICON[d.country],nav_start+1,nav_start+2,nav_start+3][i],72-sz/2,9 if selected else 14,sz)
+		if not selected:symbol.modulate=Color("f3f8ffeb")
+		label(cell,names[i],5,86,134,40,26,"007669" if selected else "46627b")
 		if i==1 or i==4:
-			var dot=group(cell,100,4,31,31)
-			badge(dot,0,0,31,"!")
+			var dot=group(cell,100,14,21,21)
+			badge(dot,0,0,21,"")
 			tab_alerts[i]=dot
 		tab_buttons.append(hit(cell,4,-8,136,145,select_tab.bind(ids[i]),cell))
 	refresh_tabs()
@@ -409,11 +405,10 @@ func display_view(parent,v,y):
 
 func board():
 	reset_page("board")
-	paint("landscape")
+	paint("board")
 	nav()
 	var slack=H-1280-top-foot
-	table_y=top+213+slack*0.624
-	panel(world,26,table_y+141,668,529,"0938502a",38,"",0,10)
+	table_y=top+182+slack*0.612
 	table=mount(world,table_y)
 	table.prepare(game,icons)
 	# Warm up the throw once per board. The popup borrows the viewport texture.
@@ -421,36 +416,38 @@ func board():
 	world.add_child(cast_view)
 	cast_view.prepare_throw(game)
 	topbar()
-	var gauge_y=top+190+maxf(0,slack)*0.09
-	meter_widget=group(world,113,gauge_y,494,85)
+	var gauge_y=top+134+maxf(0,slack)*0.045
+	meter_widget=group(world,157,gauge_y,406,77)
 	draw_gauge()
 	board_buttons(gauge_y)
 
 func draw_gauge():
 	clear(meter_widget)
 	var gauge=meter_widget
-	panel(gauge,26,15,445,55,"fff2d8",31,"ffffff",2,4)
+	panel(gauge,16,11,366,53,"fffef7",27,"ffffff",1,5)
 	var goal=game.flower_goal()
-	meter(gauge,77,24,323,37,float(d.flowers)/goal,"%d / %d"%[d.flowers,goal],"ff649c")
-	icon(gauge,3,-12,-6,96)
-	icon(gauge,blossom_chest(),393,-15,114)
+	meter(gauge,51,18,279,39,float(d.flowers)/goal,"%d / %d"%[d.flowers,goal],"ff6696")
+	icon(gauge,3,-6,0,73)
+	icon(gauge,blossom_chest(),310,-10,96)
 	var ready=game.chests_ready()
-	if ready:badge(gauge,461,-8,39,str(ready) if ready>1 else "!")
-	hit(gauge,-6,-12,510,109,flowers,gauge)
-	
+	if ready:badge(gauge,369,-4,34,str(ready) if ready>1 else "!")
+	hit(gauge,-6,-10,415,99,flowers,gauge)
+
 func board_buttons(gauge_y):
-	var about=group(world,20,gauge_y+12,76,69)
-	panel(about,0,0,72,72,"13557f",36,"ffedb7",4,3)
-	icon(about,18,-6,-11,83)
-	badge(about,49,40,36,str(d.guards),JADE if d.guards else RUBY)
-	if game.guard_stamps()>=3:badge(about,-7,-7,30,"!")
-	hit(about,-6,-6,94,89,sanctuary.guard,about)
-	var gift=group(world,623,gauge_y,78,83)
-	icon(gift,6,-4,-1,84)
-	if not d.gift:badge(gift,51,-6,30,"!")
-	hit(gift,-2,-5,84,90,daily,gift)
+	var about=group(world,28,gauge_y-1,83,86)
+	surface(about,0,0,80,80,"ffffffec","d7fffbf2",40,3,4)
+	icon(about,18,-4,-9,89)
+	badge(about,49,48,36,str(d.guards),JADE if d.guards else RUBY)
+	if game.guard_stamps()>=3:badge(about,-7,-7,25,"!")
+	hit(about,-6,-6,96,96,sanctuary.guard,about)
+	var gift=group(world,610,gauge_y-1,82,86)
+	surface(gift,0,0,80,80,"ffffffe8","fff5def8",40,3,4)
+	icon(gift,6,-2,-6,84)
+	if not d.gift:badge(gift,58,3,24)
+	hit(gift,-6,-6,94,96,daily,gift)
 	choice_layer=group(world,0,table_y,720,720)
 	lower=group(world,0,0,720,H)
+	world.move_child(tabs,-1)
 	controls()
 	enter(meter_widget,0.24)
 
@@ -463,20 +460,35 @@ func refresh_clock():
 	if board_clock.text!=current:board_clock.text=current
 
 func board_location(by):
-	# Keep both lines between the buttons on 16:9. Use the extra space on tall phones.
-	var lift=clampf((H-1280-top-foot)*0.18,0,34)
-	var cy=by-49-lift*1.2
-	var clock_size=40+roundi(lift*0.25)
-	board_clock=label(lower,"",200,cy-40,320,80,clock_size,"ffffff",BLUE,5)
+	var y=by-15
+	var lift=clampf((H-1280-top-foot)*0.23,0,63)
+	board_clock=label(lower,"",200,y-70-lift*0.45,320,62,40,INK)
 	board_clock.add_theme_font_override("font",LATIN)
+	board_clock.add_theme_font_size_override("font_size",40)
 	refresh_clock()
-	var y=by-8-lift*0.56
 	var title=game.destination(game.lvl()).replace("  ·  "," · ")
-	var place_name=label(lower,title,0,y-28,312,56,32,"fff3b9",BLUE,5)
+	var place_name=label(lower,title,0,y-11-lift*0.45,310,43,27,BLUE)
 	place_name.size.x=place_name.get_minimum_size().x
-	var x=roundf(362-(place_name.size.x+52)*0.5)
-	flag(lower,d.country,x,y-15,40)
-	place_name.position.x=x+52
+	var x=roundf(360-(place_name.size.x+48)*0.5)
+	flag(lower,d.country,x,y-2-lift*0.45,34)
+	place_name.position.x=x+48
+
+func launch_pad(parent,by,txt,callback,full):
+	var q=group(parent,154,by+30,412,129)
+	surface(q,0,0,412,129,"ff8860" if full else "39d1a8","fa403f" if full else "00a884",62,10,10)
+	var icon_size=131 if full else 91
+	var prop=icon(q,1 if full else 33,13 if full else 28,-11 if full else 12,icon_size)
+	if full:prop.texture=preload("res://art/yut_ribbon.png")
+	prop.pivot_offset=prop.size/2
+	prop.rotation=-0.10
+	label(q,txt,124,-6,253,127,50,"ffffff","ad3438" if full else "097464",4)
+	hit(q,0,0,412,129,callback,q).accessibility_name=txt
+	return q
+
+func utility(x,y,txt,callback):
+	var btn=surface(lower,x,y,125,66,"ffffff","f9f7ed",33,4,4)
+	label(btn,txt,7,-3,111,66,33,INK)
+	hit(btn,-5,-6,135,79,callback,btn)
 
 func controls():
 	refresh_tabs()
@@ -485,34 +497,36 @@ func controls():
 	board_clock=null
 	toss_control=null
 	var by=tab_top-201
+	# The lower tray meets the navigation bar without a second frame.
+	panel(lower,-20,by+88,760,192,"fffef9",91,"",0,6)
+	panel(lower,-10,by+179,740,120,"fffef9",0)
 	if d.pending==-1:
 		var rate=d.turn_rate if d.free>0 else d.rate
-		action(lower,"×"+str(rate),22,by-63,148,73,rate_picker,"plum",32,1)
-		action(lower,"AI",554,by-63,142,73,pilot.configure,"green",34)
+		utility(33,by-62,"×"+str(rate),rate_picker)
+		utility(562,by-62,"AI",pilot.configure)
 		board_location(by)
 		var txt=t("한 번 더!","FREE!") if d.free else t("윷 던지기","TOSS!")
 		if not game.affordable():txt=t("윷 충전","Refill")
-		var cta=action(lower,txt,155,by+17,410,125,roll,"orange" if game.affordable() else "green",51,1 if game.affordable() else 33)
+		var cta=launch_pad(lower,by,txt,roll,game.affordable())
 		cta.set_meta("base",cta.position.y)
 		toss_control=cta
-		var info=t("무료 던지기 %d회","%d free throws")%d.free if d.free else t("윷 %d개 사용   ·   보상 ×%d","Cost %d   •   Rewards ×%d")%[d.rate,d.rate]
-		if d.free==1:info=t("무료 던지기 1회","One free throw")
-		if not game.affordable():info=t("윷이 부족해요  ·  광고 보고 +5","Need throws?  Watch an ad for +5")
 		if d.spirit_ticket and d.beasts.has(0) and not pilot.active:
-			var pick=group(lower,92,by+146,536,47)
-			label(pick,t("신수 1마리 무료 선택","Pick a free spirit")+"   ›",10,0,516,45,30,PALE,BLUE,5)
-			hit(pick,0,-1,536,50,collection,pick)
-		else:label(lower,info,55,by+149,610,38,26,"ffffff",BLUE,5)
-		side_btn(19,by+19,16,t("원정","Visit"),history)
-		if d.passes>0:badge(lower,104,by+19,36,str(mini(99,d.passes)))
-		side_btn(580,by+19,VILLAGE_ICON[d.country],t("상권","Estates"),estate)
+			var pick=group(lower,137,by+157,446,45)
+			label(pick,t("신수 1마리 무료 선택","Pick a free spirit")+"   ›",10,0,426,45,25,JADE)
+			hit(pick,0,0,446,45,collection,pick)
+		elif d.free>1:
+			label(lower,t("무료 던지기 %d회","%d free throws")%d.free,110,by+161,500,41,24,JADE)
+		elif not game.affordable():
+			label(lower,t("광고 보고 윷 +5","Watch ad   +5"),110,by+161,500,41,24,BLUE)
+		side_btn(16,by+33,16,t("원정","Visit"),history)
+		if d.passes>0:badge(lower,101,by+34,34,str(mini(99,d.passes)))
+		side_btn(583,by+33,VILLAGE_ICON[d.country],t("상권","Estates"),estate)
 	else:
 		var head=game.text(game.CAST[d.pending])
 		var steps="−1" if d.pending==0 else "+%d"%d.pending
 		if d.turn_rate>1:steps+="    ×"+str(d.turn_rate)
-		panel(lower,83,by-51,554,63,"123058eb",32,"ffe187",4,4)
 		var instruction=t("이동","Move") if d.team.size()==1 else t("움직일 말을 골라요","Choose a runner")
-		label(lower,head+"  "+steps+"    "+instruction,87,by-49,546,57,32,"fff4be",BLUE,4)
+		label(lower,head+"  "+steps+"   ·   "+instruction,44,by-58,632,70,35,INK)
 		for i in d.team.size():runner_card(lower,i,by+23)
 	for i in table.active:
 		var piece=table.pieces[i]
@@ -535,9 +549,9 @@ func runner_card(parent,i,y,tutorial=false):
 	box.name="Runner"+str(i)
 	var valid=not game.options(i).is_empty()
 	var color=game.COATS[i]
-	panel(box,0,2,width,149,"182451",29,"fff4b2" if valid else "7e8295",4,5)
+	surface(box,0,0,width,149,"fffef9" if valid else "dce8eb","fff7e8" if valid else "c1ced5",29,5,6)
 	var solo=num==1
-	panel(box,6,7,141 if solo else width-12,137 if solo else 91,color,23)
+	panel(box,7,7,141 if solo else width-14,130 if solo else 88,Color(color).lightened(0.52),22)
 	icon(box,portrait(id),8 if solo else width*0.5-48,8 if solo else -5,137 if solo else 104)
 	var caption=t("업힘","Stacked") if game.group(i)[0]!=i else t("대기","Home")
 	var title=game.text(game.BEASTS[id])
@@ -560,10 +574,10 @@ func runner_card(parent,i,y,tutorial=false):
 		if not tutorial:hit(box,0,0,width,151,choose.bind(i),box)
 	else:box.modulate=Color(0.59,0.61,0.69)
 	if solo:
-		label(box,title,153,10,width-163,61,35,CREAM,INK,3)
-		label(box,caption,153,68,width-163,68,40,PALE,INK,3)
+		label(box,title,153,10,width-163,61,32,MUTED)
+		label(box,caption,153,68,width-163,68,40,JADE)
 	else:
-		label(box,caption,4,98,width-8,48,29,CREAM if valid else "b4abd1",INK,3)
+		label(box,caption,4,98,width-8,43,27,INK if valid else MUTED)
 	if solo or num==2:
 		panel(box,8,10,62,33,BLUE,16)
 		label(box,"Lv.%d"%d.beasts[id],8,10,62,33,21,CREAM)
@@ -574,9 +588,9 @@ func runner_card(parent,i,y,tutorial=false):
 
 func side_btn(x,y,id,txt,fn):
 	var b=group(lower,x,y,121,134)
-	panel(b,10,4,102,102,"123762e8",51,"ffe08c",4,4)
-	icon(b,id,9,-3,105)
-	label(b,txt,0,91,121,43,27,"fff4df",BLUE,5)
+	surface(b,11,3,99,99,"fffdf4","fffbef",50,1,4)
+	icon(b,id,9,-1,104)
+	label(b,txt,0,100,121,43,26,INK)
 	hit(b,0,0,121,135,fn,b)
 
 func roll():
@@ -587,7 +601,7 @@ func roll():
 			else:market.shortage()
 		return
 	busy=true
-	hud_energy.text=balance_text()
+	fit_balance(hud_energy,balance_text(),25,80)
 	var blocker=shade()
 	var impact=place(blocker,ThrowImpact.new(),360,H*0.47,0,0)
 	var sticks=display_view(blocker,cast_view,H*0.47-360)
@@ -706,8 +720,8 @@ func move_hero(i,shortcut):
 	await delay(1.54 if r.lap else 0.67)
 	busy=false
 	dismiss()
-	hud_cash.text=countstr(d.coins)
-	hud_energy.text=balance_text()
+	fit_balance(hud_cash,countstr(d.coins),30,111)
+	fit_balance(hud_energy,balance_text(),25,80)
 	if r.guard or r.awards.any(func(item):return item.kind=="guards"):
 		play()
 	else:
@@ -751,7 +765,7 @@ func fly_gold(point):
 		var n=icon(fx,0,point.x-20+randf_range(-50,50),point.y-20+randf_range(-60,60),49)
 		var tw=n.create_tween()
 		tw.tween_interval(j*0.037)
-		tw.tween_property(n,"position",Vector2(134,top+37),0.46).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(n,"position",Vector2(263,top+38),0.46).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.tween_callback(n.queue_free)
 
 func check_extra():
@@ -777,7 +791,7 @@ func shade(opacity=0.71):
 		table.render_target_update_mode=SubViewport.UPDATE_ONCE
 		p.tree_exiting.connect(table.set_update_mode.bind(SubViewport.UPDATE_ALWAYS),CONNECT_ONE_SHOT)
 	var bg=place(p,ColorRect.new(),-800,-350,2320,H+700)
-	bg.color=Color(0.03,0.068,0.178,opacity)
+	bg.color=Color(0.036,0.115,0.23,opacity*0.89)
 	bg.mouse_filter=Control.MOUSE_FILTER_STOP
 	return p
 
@@ -791,13 +805,22 @@ func dialog(id,heading,height,closable=true):
 	modal=id
 	var mask=shade()
 	var p=group(mask,48,(H-height)/2,624,height)
-	panel(p,0,7,624,height,"56213d",41,"",0,14)
-	panel(p,0,0,624,height,"ed9834",42,"ffdb79",5)
-	panel(p,9,8,606,height-17,"fff3d3",36,"fffbdc",6)
-	panel(p,11,10,602,114,"0b5872",33,"ffce53",4)
-	panel(p,15,14,594,54,"ffffff16",30)
-	label(p,heading,32,19,560,92,43,"ffefac","10234c",7)
-	if closable:action(p,"X",550,-21,86,83,dismiss,"red",38)
+	p.name="Sheet"
+	surface(p,0,0,624,height,"ffffff","fff9ef",42,6,14)
+	if heading.is_empty():
+		surface(p,0,0,624,125,"188399","126781",38)
+	else:
+		label(p,heading,29,20,503 if closable else 566,87,42,INK,"",0,0 if closable else 1)
+		panel(p,30,120,564,2,"e3e9e8",1)
+	if closable:
+		var end=group(p,534,23,68,68)
+		panel(end,0,0,68,68,"edf2f3",34)
+		for angle in [-0.7854,0.7854]:
+			var line=panel(end,15,31,38,6,"46637b",3)
+			line.pivot_offset=Vector2(19,3)
+			line.rotation=angle
+		hit(end,-6,-6,80,80,dismiss,end)
+
 	enter(p)
 	return p
 
@@ -809,6 +832,7 @@ var income_label
 var lot_tags=[]
 var village_list
 var list_y
+var landmark_images=[]
 var visited_city=-1
 var town_levels=[]
 
@@ -821,14 +845,24 @@ func village(completed_city=-1):
 	paint("landscape",city)
 	nav()
 	var slack=H-1280-top-foot
-	table_y=top+45+slack*0.56
+	table_y=top+126+slack*0.69
 	table=mount(world,table_y)
-	table.village(game,city,town_levels)
+	table.village(game,city,town_levels,true,true)
 	topbar()
-	label(world,"%02d  ·  %s"%[city%Region.PER+1,game.destination(city)],85,top+109,550,59,35,"ffffff",BLUE,6)
+	var title=group(world,0,top+123,720,75)
+	var name_tag=game.destination(city)
+	var stage_label=label(title,"%02d  ·  %s"%[city%Region.PER+1,name_tag],43,0,634,63,38,"ffffff","174465",5)
+	stage_label.name="TownTitle"
 	lot_layer=group(world,0,table_y,720,720)
-	list_y=tab_top-488
-	village_list=group(world,0,list_y,720,488)
+	list_y=tab_top-356
+	village_list=group(world,0,list_y,720,356)
+	# Reuse one static miniature per site through all five upgrade steps.
+	landmark_images.clear()
+	for i in 5:
+		var thumbnail=View.instantiate()
+		world.add_child(thumbnail)
+		thumbnail.landmark_thumbnail(city,i)
+		landmark_images.append(thumbnail.get_texture())
 	build_list()
 	if visited_city<0 and game.progress()==25 and not d.finished:complete()
 
@@ -836,40 +870,50 @@ func build_list():
 	clear(village_list)
 	clear(lot_layer)
 	lot_tags.clear()
-	var sheet=panel(village_list,22,0,676,476,"fff2cf",35,"ffc44f",6,8)
-	panel(sheet,6,6,664,86,"154168",28)
+	var sheet=group(village_list,0,0,720,356)
 	var built=game.progress() if visited_city<0 else 25
-	meter(sheet,38,29,273,44,built/25.0,"%d / 25"%built,"26cd83")
-	icon(sheet,VILLAGE_ICON[d.country],4,9,75)
-	var inc=group(sheet,331,9,327,77)
-	panel(inc,2,5,317,65,"0b294b",32,"5193a9",2)
+	surface(sheet,23,5,337,79,"ffffff","fffaf0",38,2,5)
+	meter(sheet,85,25,253,39,built/25.0,"%d / 25"%built,"21c7a3")
+	icon(sheet,VILLAGE_ICON[d.country],23,0,86)
+	var inc=surface(sheet,381,4,316,81,"ffffff","fff7e4",38,4,5)
 	if visited_city>=0:
-		icon(inc,5,12,9,56)
-		label(inc,t("세계 지도","World map"),71,6,231,64,29,PALE)
-		hit(inc,0,0,327,79,atlas,inc)
+		icon(inc,5,18,8,61)
+		label(inc,t("세계 지도","World map"),83,5,211,65,31,INK)
+		hit(inc,0,0,316,81,atlas,inc)
 	else:
-		icon(inc,0,12,9,56)
-		income_label=label(inc,t("수익 받기","Collect")+"  +"+countstr(game.income()),71,6,231,64,27,PALE)
-		hit(inc,0,0,327,79,collect_gold,inc)
+		icon(inc,0,15,10,56)
+		income_label=label(inc,t("수익 받기","Collect")+"  +"+countstr(game.income()),76,5,219,65,27,JADE)
+		hit(inc,0,0,316,81,collect_gold,inc)
 	for i in 5:
 		var level=town_levels[i]
 		var value=game.cost(i) if level<5 else 0
-		var y=96+i*75
-		if i%2==0:panel(sheet,15,y+1,646,74,"f6dfb4",20)
-		label(sheet,game.text(Region.BUILDINGS[table.city][i]),25,y+5,155,66,32,INK,"",0,0)
-		for j in 5:
-			var sp=icon(sheet,13,185+j*40,y+18,41)
-			if j>=level:sp.modulate=Color("8a5d4a56")
+		var ready=level<5 and d.coins>=value
 		var cb=upgrade.bind(i)
+		var card=surface(sheet,13+i*140,106,133,233,"fffef9","f3f9fa",23,3,5)
+		for j in 5:
+			panel(card,19+j*20,15,14,12,"17ba9d" if j<level else "d3e1e7",6)
+		var thumbnail=place(card,TextureRect.new(),13,31,107,103)
+		thumbnail.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		thumbnail.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		thumbnail.texture=landmark_images[i]
+		var title=game.text(Region.BUILDINGS[table.city][i])
+		label(card,title,6,133,121,38,23,INK)
 		if level==5:
-			label(sheet,t("완성!","MAX"),414,y+2,217,69,32,"0b886b")
+			panel(card,7,175,119,47,"ccf4e8",16)
+			label(card,t("완성!","MAX"),7,174,119,47,25,JADE)
 		else:
-			action(sheet,countstr(value),406,y+2,246,70,cb,"green" if d.coins>=value else "gray",33,0)
+			panel(card,7,175,119,47,"059c80" if ready else "dee8ec",16)
+			icon(card,0,10,180,36)
+			label(card,countstr(value),45,174,77,47,24,"ffffff" if ready else MUTED)
+			hit(card,0,0,133,233,cb,card).accessibility_name=title+" "+countstr(value)
 		var tag=group(lot_layer,0,0,62,62)
 		var symbol="+" if level==0 else str(level)
-		panel(tag,0,1,62,62,"109555" if d.coins>=value and level<5 else BLUE,31,"ffedb1",4,5)
-		label(tag,symbol,0,-2,62,62,37,"ffffff",BLUE,4)
+		var tag_size=56 if level==0 else 43
+		var offset=(62-tag_size)*0.5
+		panel(tag,offset,offset,tag_size,tag_size,"079d87" if ready else "284766d8",tag_size/2,"fffef6",3,3)
+		label(tag,symbol,0,-1,62,62,36 if level==0 else 25,"ffffff")
 		if level<5:hit(tag,-10,-8,82,81,cb,tag)
+		else:tag.visible=false
 		lot_tags.append(tag)
 	position_tags()
 
@@ -892,7 +936,7 @@ func upgrade(i):
 	burst(p,13,20)
 	sfx("cast",0.85,1)
 	sfx("coin",1.06+0.13*d.build[i])
-	hud_cash.text=countstr(d.coins)
+	fit_balance(hud_cash,countstr(d.coins),30,111)
 	build_list()
 	if game.progress()==25 and not d.finished:complete()
 
@@ -903,7 +947,7 @@ func collect_gold():
 		toast(t("건물 레벨마다 분당 1냥 · 최대 8시간","1 coin per level each minute, up to 8h"),0)
 		return
 	sfx("coin")
-	hud_cash.text=countstr(d.coins)
+	fit_balance(hud_cash,countstr(d.coins),30,111)
 	fly_gold(Vector2(525,list_y))
 	build_list()
 
@@ -974,7 +1018,7 @@ var country_menu
 
 func flag(p,c,x,y,w):
 	var h=w*0.75
-	panel(p,x-3,y-3,w+6,h+6,"fff9dd",6,"edb34e",2,2)
+	panel(p,x-2,y-2,w+4,h+4,"ffffff",5,"dce6e8",1,2)
 	var rect=place(p,TextureRect.new(),x,y,w,h)
 	rect.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	rect.texture=load("res://art/flags/"+Locale.REGIONS[c].to_lower()+".svg")
@@ -990,13 +1034,12 @@ func capital_mark(p,x,y,w=46):
 
 func nation_button(p,expanded):
 	var q=group(p,23,top+128,674,92)
-	panel(q,0,0,674,90,"113856",37,GOLD,5,6)
-	panel(q,7,6,659,40,"ffffff13",26)
-	icon(q,VILLAGE_ICON[d.country],23,-7,97)
-	flag(q,d.country,138,21,64)
-	label(q,game.text(Region.COUNTRIES[d.country]),220,0,357,89,41,PALE,BLUE,4,0)
+	surface(q,0,0,674,90,"ffffff","fffaf2",32,3,6)
+	flag(q,d.country,29,21,62)
+	label(q,game.text(Region.COUNTRIES[d.country]),116,0,411,86,39,INK,"",0,0)
+	icon(q,VILLAGE_ICON[d.country],500,-5,93)
 	for side in [-1,1]:
-		var stroke=panel(q,606+side*9,40,31,9,PALE,4)
+		var stroke=panel(q,609+side*9,40,30,7,BLUE,4)
 		stroke.pivot_offset=Vector2(15,4)
 		stroke.rotation=side*(0.69 if expanded else -0.69)
 	hit(q,0,0,674,92,dismiss if expanded else open_countries,q)
@@ -1007,7 +1050,7 @@ func open_countries():
 	hit(overlay,0,0,720,H,dismiss)
 	nation_button(overlay,true)
 	country_menu=group(overlay,22,top+236,676,797)
-	panel(country_menu,0,0,676,793,"103555",37,"ffdc75",5,9)
+	surface(country_menu,0,0,676,793,"ffffff","fffaf1",36,4,10)
 	var first=d.starter_country if d.starter_country>=0 else d.country
 	var order=range(Region.COUNTRIES.size())
 	order.erase(first)
@@ -1018,15 +1061,13 @@ func open_countries():
 		var done=d.finished if chosen else d.journeys.get(i,{}).get("finished",false)
 		var q=group(country_menu,17+216*(pos%3),18+191*(pos/3),209,182)
 		q.set_meta("country",i)
-		panel(q,0,0,209,181,"048e89" if chosen else "fff1cf",26,GOLD if chosen else "ffca61",5 if chosen else 3,4)
-		panel(q,6,6,197,85,"ffffff23" if chosen else "fff9e8",20)
-		icon(q,VILLAGE_ICON[i],54,1,101)
-		flag(q,i,14,17,44)
-		label(q,game.text(Region.COUNTRIES[i]),7,93,195,42,29,PALE if chosen else BLUE)
+		panel(q,2,1,204,178,"d6f6ed" if chosen else "edf4f8",24,JADE,3 if chosen else 0)
+		icon(q,VILLAGE_ICON[i],53,2,100)
+		flag(q,i,14,17,40)
+		label(q,game.text(Region.COUNTRIES[i]),6,93,195,42,28,INK)
 		var n=game.completed_count(i)
-		panel(q,44,136,121,37,"064e62" if chosen else "eed5a4",19)
-		icon(q,13,50,136,36)
-		label(q,"%d / %d"%[n,Region.PER],88,132,69,44,26,"ffffff" if chosen else BLUE)
+		icon(q,13,53,136,30)
+		label(q,"%d / %d"%[n,Region.PER],88,129,66,43,24,JADE if chosen else MUTED)
 		if done:icon(q,13,157,6,43)
 		elif chosen:icon(q,portrait(d.companion),154,4,48)
 		hit(q,0,0,209,181,destination_tab.bind(i,true),q)
@@ -1036,33 +1077,37 @@ func open_countries():
 
 func atlas():
 	reset_page("map")
-	paint("landscape")
+	paint("paper")
 	nav()
 	topbar()
 	nation_button(world,false)
 	var y=top+241
-	var step=(tab_top-y-95)/4
+	var step=(tab_top-y-91)/4
 	for k in Region.PER:
 		var i=d.country*Region.PER+k
 		var here=game.lvl()==i
 		var done=k<d.stage or d.finished
-		var cell=group(world,23+(k%2)*344,y+(k/2)*step,330,step-11)
-		panel(cell,0,0,330,step-11,"046d73" if here else "0f2b53",27,GOLD if here else "ffefaf",6 if here else 4,5)
-		var thumb=place(cell,TextureRect.new(),11,12,308,step-80)
+		var cell=group(world,24+(k%2)*345,y+(k/2)*step,327,step-14)
+		var h=step-15
+		panel(cell,0,0,327,h,"08a98f" if here else "ffffff",27,"",0,5)
+		var clip=panel(cell,5,5,317,h-11,"ffffff",23)
+		clip.clip_children=CanvasItem.CLIP_CHILDREN_ONLY
+		var thumb=place(clip,TextureRect.new(),0,0,317,h-54)
 		thumb.texture=scenery(i)
 		thumb.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-		if k>d.stage:thumb.modulate=Color("e7eaff")
-		badge(cell,13,13,52,str(k+1),"ed5549" if here else "0c4966")
-		if Region.is_capital(i):capital_mark(cell,263,19)
-		label(cell,game.destination(i),10,step-70,310,54,27,PALE if here else "ffffff",BLUE,4)
-		if done or here:icon(cell,13 if done else portrait(d.companion),241,step-147,77)
-		hit(cell,0,0,330,step-11,preview.bind(i),cell)
+		thumb.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		if k>d.stage:thumb.modulate=Color("e2edf9")
+		panel(clip,0,h-60,317,56,"08a98f" if here else "ffffff",0)
+		badge(cell,15,14,42,str(k+1),JADE if here else "1f4257d4")
+		if Region.is_capital(i):capital_mark(cell,263,15,43)
+		label(cell,game.destination(i),10,h-59,307,54,26,"ffffff" if here else INK)
+		if done or here:icon(cell,13 if done else portrait(d.companion),253,h-117,65)
+		hit(cell,0,0,327,h,preview.bind(i),cell)
 	var note=t("건물 5채를 완성하면 다음 지역이 열려요","Finish five buildings to unlock the next stop.")
 	if d.finished:note=t("일주 완료!  ·  다른 나라로 떠나 보세요","Tour complete!  •  Explore another country")
-	panel(world,27,tab_top-86,666,65,"14345bea",31,PALE,3)
-	panel(world,36,tab_top-78,209,49,"087a78",23,"45d9ce",2)
-	label(world,t("윷판 수입 %d%%","Board pay %d%%")%Region.BOARD_PAY[d.stage],43,tab_top-80,196,53,25,PALE,BLUE,3)
-	label(world,note,253,tab_top-86,419,65,24,CREAM,BLUE,4)
+	panel(world,26,tab_top-76,208,52,"caeee5",24)
+	label(world,t("윷판 수입 %d%%","Board pay %d%%")%Region.BOARD_PAY[d.stage],34,tab_top-78,192,54,24,"076c63")
+	label(world,note,241,tab_top-79,460,59,23,MUTED)
 
 func preview(i):
 	if i<game.lvl():
@@ -1085,29 +1130,45 @@ func preview(i):
 
 func journal():
 	reset_page("quests")
-	paint("landscape")
+	paint("paper")
 	nav()
 	topbar()
-	bar_title(t("오늘의 임무","Daily quests"))
-	var h=tab_top-top-296
-	var sheet=panel(world,29,top+245,662,h,"fff2d2",42,"ffd275",6,9)
-	panel(sheet,15,14,632,149,"692f68",32,"ffd779",4)
-	icon(sheet,2,19,21,127)
-	label(sheet,t("출석 선물","Daily gift"),145,24,272,55,36,"ffed99",INK,4,0)
-	label(sheet,"+"+countstr(game.daily_reward())+t("냥   ·   윷 +3","   •   +3 throws"),145,81,269,51,24,CREAM,"",0,0)
-	action(sheet,t("받음","Done") if d.gift else t("열기","Open"),435,47,189,82,daily,"gray" if d.gift else "orange",33)
+	var total=0
+	for done in d.claimed:
+		if done:total+=1
+	surface(world,26,top+150,668,tab_top-top-180,"ffffff","fffef9",39,4,9)
+	label(world,t("오늘의 임무","Daily quests"),62,top+161,430,94,43,INK,"",0,0)
+	icon(world,13,526,top+183,46)
+	label(world,"%d / 5"%total,570,top+162,86,86,30,BLUE)
+	var h=tab_top-top-311
+	var sheet=group(world,43,top+266,634,h)
+	surface(sheet,6,0,622,147,"287ba5","17547c",29)
+	icon(sheet,blossom_chest(),18,-8,151)
+	label(sheet,t("출석 선물","Daily gift"),177,14,249,58,36,"ffffff","",0,0)
+	label(sheet,"+"+countstr(game.daily_reward())+t("냥   ·   윷 +3","   •   +3 throws"),177,70,248,51,25,PALE,"",0,0)
+	action(sheet,t("받음","Done") if d.gift else t("열기","Open"),436,34,171,80,daily,"gray" if d.gift else "orange",32)
 	var tasks=[t("윷 던지기","Toss the sticks"),t("마을 건설","Build in town"),t("상단 잡기","Catch a rival"),t("말 업기","Stack runners"),t("한 바퀴 완주","Finish a lap")]
-	var step=(h-196)/5.0
+	var step=(h-164)/5.0
 	for i in 5:
-		var y=182+i*step
-		if i%2==0:panel(sheet,15,y,632,step-4,"f7dfb2",24)
-		icon(sheet,[1,7,6,portrait(d.team.back()),4][i],29,y+step/2-45,91)
-		label(sheet,tasks[i],131,y+step/2-52,267,49,31,INK,"",0,0)
+		var mid=161+(i+0.5)*step
 		var goal=game.GOALS[i]
-		meter(sheet,130,y+step/2+4,248,36,float(d.quests[i])/goal,"%d / %d"%[min(d.quests[i],goal),goal])
-		var can=d.quests[i]>=goal and not d.claimed[i]
-		if d.claimed[i]:label(sheet,t("수령 완료","Claimed"),418,y+step/2-29,192,54,29,"128670")
-		else:action(sheet,countstr(game.mission_reward(i)),413,y+step/2-41,215,81,claim.bind(i),"green" if can else "gray",30,0)
+		var progress=mini(d.quests[i],goal)
+		var can=progress>=goal and not d.claimed[i]
+		if i>0:panel(sheet,14,mid-step/2,606,2,"e6ecee",1)
+		panel(sheet,12,mid-47,94,94,["fff0d6","d3f5e9","ede4fe","ffded2","d7effd"][i],47)
+		icon(sheet,[1,7,6,portrait(d.team.back()),VILLAGE_ICON[d.country]][i],13,mid-46,92)
+		label(sheet,tasks[i],126,mid-51,283,55,32,INK,"",0,0)
+		panel(sheet,126,mid+19,174,15,"e4ebee",8)
+		if progress:panel(sheet,126,mid+19,174.0*progress/goal,15,"14bf99",8)
+		label(sheet,"%d / %d"%[progress,goal],307,mid+4,86,43,24,MUTED)
+		if d.claimed[i]:
+			label(sheet,t("수령 완료","Claimed"),419,mid-29,192,54,28,JADE)
+		elif can:
+			action(sheet,countstr(game.mission_reward(i)),415,mid-42,193,83,claim.bind(i),"green",32,0)
+		else:
+			icon(sheet,0,456,mid-28,56)
+			label(sheet,countstr(game.mission_reward(i)),516,mid-32,100,64,31,MUTED,"",0,0)
+			hit(sheet,414,mid-45,198,90,claim.bind(i))
 
 func claim(i):
 	if game.claim(i):
@@ -1155,8 +1216,7 @@ func jars():
 	jar_nodes.clear()
 	var e=d.encounter
 	var p=dialog("raid",t("도깨비 약탈","Goblin raid"),924,false)
-	panel(p,24,145,576,708,"402456",32,"ba73dd",4)
-	grad(p,33,231,558,477,"652c8100","773893")
+	surface(p,24,145,576,708,"7356bc","402457",38,5,6)
 	icon(p,16,53,144,172)
 	label(p,game.rival_title(),219,171,347,63,37,PALE,INK,4)
 	label(p,t("남은 기회   %d / 2","Picks left    %d / 2")%(2-e.opened.size()),211,239,357,55,30,CREAM)
@@ -1222,7 +1282,7 @@ func checkpoint():
 		else:icon(b,13,29,-4,42)
 		label(b,str(d.npc.build[i]),7,26,84,56,32,"ffffff",INK,4)
 		hit(b,-13,-28,124,116,choose_target.bind(i),b)
-	panel(p,31,735,562,142,"f4ddb0",24)
+	panel(p,31,735,562,142,"e8f6f2",24)
 	icon(p,18,43,749,109)
 	label(p,t("해태 두 마리 중 한 마리만 보여요.\n숫자가 클수록 성공 보상이 커요!","Two guards, only one is visible.\nHigher level, bigger payout!"),166,743,406,123,26,BLUE)
 	label(p,t("성공하면 상대 건물 1단계 하락","Success lowers the site by one level"),25,891,574,65,27,INK)
@@ -1239,27 +1299,25 @@ func vault():
 	doors.clear()
 	meters.clear()
 	var p=dialog("raid",t("도깨비의 보물 금고","Goblin vault"),1050,false)
-	panel(p,24,137,576,875,"10284d",33,"efac3b",6,6)
-	grad(p,30,174,564,192,"10284d","176789")
-	grad(p,30,366,564,580,"176789","10284d")
-	icon(p,16,34,139,146)
-	label(p,game.rival_title(),176,153,387,54,35,PALE,BLUE,5)
-	label(p,t("같은 보물 3개를 모아요!","Find three of a kind!"),178,208,385,54,29,"ffffff",BLUE,4)
+	icon(p,16,37,128,137)
+	label(p,game.rival_title(),174,135,404,56,34,INK)
+	label(p,t("같은 보물 3개를 모아요!","Find three of a kind!"),176,192,400,52,27,"49637d")
 	for k in 3:
 		var prize=2-k
-		var row=group(p,55,285+k*75,514,69)
-		panel(row,0,0,514,69,"073762",25,"67e8e1",2)
+		var row=group(p,36,270+k*75,552,67)
+		panel(row,0,0,552,67,["e4f2ff","fff0ca","edf4f5"][k],21)
 		for j in 3:
-			var n=icon(row,PRIZES[prize],12+68*j,3,63)
+			var n=icon(row,PRIZES[prize],23+68*j,2,63)
 			meters.push_front(n)
-		label(row,"+"+countstr(game.payout(game.LOOT[prize])),237,0,259,67,39,PALE,INK,5)
+		label(row,"+"+countstr(game.payout(game.LOOT[prize])),247,0,274,67,37,["11579c","9c5206",INK][k],"",0,2)
+	surface(p,30,510,564,481,"35628c","1d3058",37,5,6)
 	for i in 12:
 		var door=group(p,49+i%4*133,529+i/4*149,126,139)
 		door.pivot_offset=door.size/2
 		doors.append(door)
 		if i in e.opened:show_loot(door,e.vault[i])
 		else:
-			panel(door,3,5,120,131,"164768",24,"82e6d9",3,4)
+			panel(door,5,7,116,126,"10294880",23)
 			icon(door,37,2,8,122)
 			hit(door,0,0,126,139,pick_safe.bind(i),door)
 	update_vault(e)
@@ -1268,12 +1326,11 @@ func update_vault(e):
 	var counts=[0,0,0]
 	for k in e.opened:counts[e.vault[k]]+=1
 	for k in 3:
-		for j in 3:meters[k*3+2-j].modulate=Color.WHITE if j<counts[k] else Color("7586a880")
+		for j in 3:meters[k*3+2-j].modulate=Color.WHITE if j<counts[k] else Color("6c82a442")
 
 func show_loot(door,prize):
 	clear(door)
-	panel(door,3,5,120,131,"071c40",24,"52bbca",4,4)
-	panel(door,9,12,108,112,"195481",19)
+	surface(door,6,8,114,125,"132747","27517a",24)
 	icon(door,PRIZES[prize],8,12,110)
 
 func pick_safe(i):
@@ -1316,30 +1373,33 @@ func reels():
 	var place_name=game.text(Region.BUILDINGS[d.npc.city][i])
 	label(p,place_name+"   ·   Lv. "+str(d.npc.build[i]),184,141,403,63,36,INK)
 	label(p,t("같은 그림이 많을수록 보상 UP!","Match more to earn more!"),177,205,418,51,27,BLUE)
-	panel(p,27,282,570,315,"7a2348",41,"ffbd35",8,8)
-	grad(p,39,321,546,232,"ca3452","64205e")
+	surface(p,24,282,576,315,"ffc444","ef9336",42,7,9)
+	surface(p,33,290,558,290,"c44164","762456",35)
 	for k in 12:
-		for y in [304,569]:
-			panel(p,54+k*45,y,19,19,PALE if k%2 else "ff8b4a",10)
+		for y in [303,554]:
+			var bulb=panel(p,55+k*45,y,17,17,"fff9d7" if k%2 else "ffb278",9)
+			var light=bulb.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+			light.tween_property(bulb,"modulate",Color("ffad69" if k%2 else "ffffea"),0.65)
+			light.tween_property(bulb,"modulate",Color.WHITE,0.65)
 	for j in 3:
 		var x=55+j*175
-		panel(p,x-4,332,170,222,"351937",20,GOLD,5)
-		var window=group(p,x+4,341,154,204)
+		panel(p,x-4,328,170,219,"441941",18,"ffcc76",4)
+		var window=group(p,x+4,335,154,204)
 		window.clip_contents=true
-		grad(window,0,0,154,204,"fff0b3","ffdb81")
+		grad(window,0,0,154,204,"ffffff","fff0ca")
 		var strip=group(window,0,0,154,204)
 		strips.append(strip)
 		var steps=9+3*j
 		for k in range(-1,steps+2):
 			var symbol=(k+j+3)%3 if k!=steps else e.reels[j]
 			icon(strip,SYMBOLS[symbol],3,27+k*170,148)
-		grad(window,0,0,154,32,"6a162566","6a162500")
-		grad(window,0,172,154,32,"6a162500","6a162566")
+		grad(window,0,0,154,32,"6427454d","64274500")
+		grad(window,0,172,154,32,"64274500","6427454d")
 	for k in 3:
 		var q=group(p,28+k*191,626,184,109)
-		panel(q,0,0,184,109,"163958",20,GOLD,3)
-		label(q,[t("기본","Base"),t("2개 일치","Match 2"),t("3개 일치","Match 3")][k],7,5,170,46,26,"c9ffff")
-		label(q,"+"+countstr(game.payout(game.attack_value(i,k+1))),6,47,172,53,31,PALE,BLUE,4)
+		panel(q,0,0,184,109,["edf4f6","dcf7ee","fff0c4"][k],21)
+		label(q,[t("기본","Base"),t("2개 일치","Match 2"),t("3개 일치","Match 3")][k],7,5,170,46,26,BLUE)
+		label(q,"+"+countstr(game.payout(game.attack_value(i,k+1))),6,47,172,53,33,[INK,"057b66","924a08"][k])
 	icon(p,41,53,744,67)
 	label(p,t("해태가 막으면 %s냥을 받아요","Guarded sites award %s coins")%countstr(game.payout(120)),114,744,453,67,26,BLUE)
 	spin_button=action(p,t("출두 돌리기!","Spin!"),85,832,454,124,spin,"orange",42,40)
@@ -1377,9 +1437,9 @@ func visit_result(r):
 	var p=dialog("reward",[t("보물 획득!","Treasure found!"),t("조사 성공!","Case closed!"),t("해태가 막았어요","Guarded!")][j],752,false)
 	var a=icon(p,16+j,204,125,216)
 	bob(a,1)
-	panel(p,57,323,510,58,BLUE,27,GOLD,3)
+	panel(p,57,323,510,58,"e3f4f6",27)
 	icon(p,spirit_icon(d.npc.spirit),66,318,65)
-	label(p,game.rival_title(),135,323,409,58,30,PALE)
+	label(p,game.rival_title(),135,323,409,58,30,BLUE)
 	var details=t("항아리 두 개를 열었어요","Two jars opened")
 	if r.get("vault",false):
 		details=[t("엽전","Coins"),t("금괴","Gold bars"),t("푸른 보석","Sapphires")][r.detail]+t(" 3개를 찾았어요!","  •  Three of a kind!")
@@ -1389,15 +1449,15 @@ func visit_result(r):
 		details=game.text(Region.BUILDINGS[d.npc.city][r.detail])+("   ·   Lv. "+str(d.npc.build[r.detail]) if j==1 else t("   ·   위로금 지급","  •  Small reward"))
 		if j==1 and r.matches>1:details+=t("   ·   %d개 일치!","  •  Match %d!")%r.matches
 	label(p,details,21,383,582,56,28,BLUE)
-	label(p,"+"+countstr(r.money)+t("냥"," coins"),12,439,600,83,53,PALE,INK,7)
+	label(p,"+"+countstr(r.money)+t("냥"," coins"),12,439,600,83,53,INK)
 	label(p,t("신수 별 +1   ·   %d턴 뒤 반격","Spirit star +1   •   Counter in %d turns")%d.counter,22,521,580,54,27,JADE)
 	action(p,t("윷판으로","Back to board"),110,602,404,100,play,"green",40,1)
 	sfx("win",1.08,-5)
 	burst(Vector2(360,H/2-102),0,26)
 
 func postcard(p,city,levels,y,h,animate=true):
-	var frame=group(p,29,y,566,h)
-	frame.clip_contents=true
+	var frame=panel(p,29,y,566,h,"ffffff",25)
+	frame.clip_children=CanvasItem.CLIP_CHILDREN_ONLY
 	grad(frame,0,0,566,h,Region.LAND[city],Region.WATER[city])
 	var pic=place(frame,TextureRect.new(),0,0,566,0.57*h)
 	pic.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
@@ -1414,7 +1474,7 @@ func reward(title,money,chests=0):
 	var line="+"+countstr(money)
 	if chests>0:
 		icon(p,blossom_chest(),209,116,206)
-		panel(p,136,323,352,78,BLUE,39,GOLD,4,3)
+		surface(p,136,323,352,78,"187e97","145072",39,4,4)
 		icon(p,3,149,335,54)
 		icon(p,3,421,335,54)
 		label(p,t("보상 %d배","Rewards ×%d")%chests,204,324,216,76,48,PALE).name="ChestMultiplier"
@@ -1422,7 +1482,7 @@ func reward(title,money,chests=0):
 	else:
 		icon(p,2,190,151,248)
 		line+=t("냥"," coins")
-	label(p,line,21,404,582,87,52,PALE,INK,8).name="RewardTotal"
+	label(p,line,21,404,582,87,52,INK).name="RewardTotal"
 	action(p,t("좋아요!","Great!"),124,516,376,99,play,"green",43)
 	sfx("win",1.12,-6)
 	burst(Vector2(360,H*0.5-36),0,32)
@@ -1436,8 +1496,8 @@ func flowers():
 	if chests>0:
 		var cash=game.flower_gift()
 		draw_gauge()
-		hud_cash.text=countstr(d.coins)
-		hud_energy.text=balance_text()
+		fit_balance(hud_cash,countstr(d.coins),30,111)
+		fit_balance(hud_energy,balance_text(),25,80)
 		reward(t("꽃 축제 선물","Blossom bonus"),cash,chests)
 		return
 	var goal=game.flower_goal()
@@ -1458,10 +1518,13 @@ func rate_picker():
 		var v=game.RATES[i]
 		var q=group(p,32+i%2*288,259+(i/2)*139,272,125)
 		var current=v==d.rate
-		var shade_="orange" if current else ("blue" if v<=d.energy else "gray")
-		face(q,0,0,272,125,shade_,29)
-		label(q,"×"+str(v),7,5,258,62,48,PALE,BLUE,5)
-		label(q,t("윷 %d개","%d throws")%v,7,64,258,44,25,CREAM,BLUE,3)
+		var active_color="007461" if current else (INK if v<=d.energy else "6d8299")
+		panel(q,0,0,272,125,"d9f8ec" if current else "eef4f8",24,"08b195" if current else "",4 if current else 0)
+		if current:
+			panel(q,229,14,26,26,"04ac8e",13)
+			panel(q,236,21,12,12,"ffffff",6)
+		label(q,"×"+str(v),7,5,258,62,48,active_color)
+		label(q,t("윷 %d개","%d throws")%v,7,65,258,44,25,active_color)
 		hit(q,0,0,272,125,apply_rate.bind(v),q)
 	var help=t("무료 던지기는 기존 ×%d 유지","Free throws keep ×%d")%d.turn_rate if d.free else t("보유 윷   %s개","Available throws   %s")%countstr(d.energy)
 	label(p,help,22,531,580,61,31,JADE)
@@ -1484,7 +1547,7 @@ func estate():
 		var x=42+(i%2)*278
 		var y=277+(i/2)*105
 		var cell=group(p,x,y,263,94)
-		panel(cell,0,0,262,92,"fffbeb",19,"eed1a7",3)
+		panel(cell,0,0,262,92,"edf4f7",19)
 		panel(cell,8,7,32,77,Track.STRIPES[i],12)
 		var n=game.pair_count(i)
 		for j in 2:
@@ -1498,7 +1561,7 @@ func estate():
 
 func history():
 	var p=dialog("history",t("마을 원정","Village visits"),981)
-	panel(p,27,144,570,188,"145979",27,"67cfbe",4)
+	surface(p,27,144,570,188,"287789","105172",29)
 	icon(p,18,30,144,177)
 	label(p,t("해태 수호신  %d / 3","Haetae  %d / 3")%d.guards,205,156,372,58,36,PALE)
 	var warning=t("다음 반격까지 %d턴","Counter in %d turns")%d.counter if d.counter else t("6시간마다 상대가 찾아와요","A rival visits every 6 hours")
@@ -1507,7 +1570,7 @@ func history():
 	label(p,t("새로운 상대를 만나 보세요","Meet a new rival"),26,338,572,55,34,INK)
 	label(p,t("주머니를 잡으면 가끔 원정! 완주하면 방문권 +1","A catch may start a visit. One pass per lap."),22,393,580,45,25,BLUE)
 	action(p,t("무작위 방문   ×%d","Random visit   ×%d")%d.passes,76,458,472,92,dispatch,"orange" if d.passes>0 else "gray",37,16)
-	panel(p,31,578,562,274,"f6dda8",27)
+	panel(p,31,578,562,274,"eaf3f7",27)
 	if d.log.is_empty():label(p,t("아직 방문 기록이 없어요","No visits yet"),48,650,528,115,29,INK)
 	for j in min(4,d.log.size()):
 		var e=d.log[j]
@@ -1530,7 +1593,7 @@ func guard_notice():
 	var p=dialog("notice",t("해태가 지켰어요!","Haetae defended!") if safe else t("상대가 다녀갔어요","A rival visited"),733,false)
 	icon(p,18 if safe else 16,183,140,260)
 	label(p,t("방어 보너스","Guard bonus") if safe else t("받지 않은 수익에서만 차감","Only unclaimed income affected"),21,398,582,53,31,BLUE)
-	label(p,("+" if safe else "−")+countstr(d.notice.amount)+t("냥"," coins"),30,451,564,79,48,PALE,INK,7)
+	label(p,("+" if safe else "−")+countstr(d.notice.amount)+t("냥"," coins"),30,451,564,79,48,INK)
 	label(p,t("남은 수호신  %d / 3","Guards left   %d / 3")%d.guards,22,522,580,48,29,JADE)
 	action(p,t("확인","Continue"),117,594,390,95,continue_turn,"green",39)
 	sfx("spark" if safe else "cast",0.91)
@@ -1541,7 +1604,7 @@ func continue_turn():
 
 func parade(preview_only=false):
 	var p=dialog("guide" if preview_only else "parade",t("왕의 행차","Royal parade"),841,preview_only)
-	panel(p,25,142,574,338,"553581",35,"e99f3d",5)
+	surface(p,25,142,574,338,"a187eb","62429f",35)
 	var crown=icon(p,23,189,116,246)
 	bob(crown,1)
 	for i in 4:
@@ -1604,7 +1667,7 @@ func update_cards():
 		var q=cards[i]
 		clear(q)
 		if i in d.found or i==puzzle_pick:
-			panel(q,0,0,174,193,"c6f1af" if i in d.found else "ffdf95",29,"bf7022",5)
+			panel(q,0,0,174,193,"d4f8e8" if i in d.found else "fff1d0",29,"56cba8" if i in d.found else "ffc463",3)
 			icon(q,d.puzzle[i],21,25,131)
 		else:
 			face(q,0,0,174,193,"plum",35)
@@ -1643,7 +1706,7 @@ func profile():
 	icon(p,portrait(d.companion),194,129,235)
 	var names=[t("윷 던지기","Throws"),t("마을 원정","Visits"),t("완주한 말","Laps"),t("왕의 행차","Royal parades")]
 	for i in 4:
-		panel(p,45,367+i*77,534,66,"f5d6ac",21)
+		panel(p,45,367+i*77,534,66,"eaf3f5",21)
 		label(p,names[i],68,369+i*77,321,62,30,INK,"",0,0)
 		label(p,countstr([d.turned,d.visits,d.laps,d.royals][i]),373,369+i*77,177,62,32,BLUE)
 		
@@ -1656,16 +1719,29 @@ func settings():
 	var vals=[d.lang==0,d.music,d.sfx,d.fast]
 	for i in 4:
 		var y=151+111*i
-		panel(p,42,y,540,98,"f8dbb6",28)
-		label(p,opts[i],65,y+4,243,93,33,INK,"",0,0)
+		if i>0:panel(p,49,y-5,526,2,"e2ebed",1)
+		label(p,opts[i],55,y,244,98,32,INK,"",0,0)
 		var s=Locale.NATIVE[d.lang] if i==0 else (t("켜짐","On") if vals[i] else t("꺼짐","Off"))
-		action(p,s,329,y+7,240,82,toggle.bind(i),"blue" if i==0 else ("green" if vals[i] else "gray"),33)
+		if i==0:
+			label(p,s,302,y,219,98,31,"007968","",0,2)
+			for side in [-1,1]:
+				var line=panel(p,544,y+46+side*7,23,6,BLUE,3)
+				line.pivot_offset=Vector2(11.5,3)
+				line.rotation=-side*0.78
+		else:
+			var on=vals[i]
+			panel(p,466,y+20,108,58,"06b895" if on else "96acbc",29)
+			panel(p,521 if on else 471,y+25,48,48,"ffffff",24,"",0,3)
+		var option=hit(p,39,y,546,100,toggle.bind(i))
+		option.accessibility_name=opts[i]+"  "+s
 	if section!="home":action(p,t("시작 화면","Title"),50,622,250,91,home,"orange",33)
 	action(p,t("게임 방법","How to play"),316 if section!="home" else 145,622,266 if section!="home" else 334,91,help_page,"blue",33)
 	if guest:
 		# Guest account linking is not wired to the title sign-in flow.
 		google_button(p,50,730,532,86,func():pass)
-	action(p,t("개인정보처리방침","Privacy Policy"),50,730+extra,532,86,open_privacy_policy,"blue",32)
+	var privacy=t("개인정보처리방침","Privacy Policy")
+	label(p,privacy,50,730+extra,532,86,29,"106c9b")
+	hit(p,50,730+extra,532,86,open_privacy_policy).accessibility_name=privacy
 	var saved=t("YUTOPIA  0.4   ·   이 기기에 자동 저장","YUTOPIA  0.4   •   Saved on this device")
 	label(p,saved.replace("0.4",ProjectSettings.get_setting("application/config/version")),21,837+extra,582,57,25,BLUE)
 
@@ -1710,7 +1786,7 @@ func help_page(page=0):
 	for i in 4:
 		var row=rows[i+4*page]
 		var y=143+i*158
-		if i%2==0:panel(p,23,y,578,151,"f6dfb2",26)
+		if i%2==0:panel(p,23,y,578,151,"eaf4f6",26)
 		icon(p,row[0],39,y+30,89)
 		label(p,row[1],143,y+6,291 if page==0 and i==0 else 438,54,32,"0f6575","",0,0)
 		label(p,row[2],143,y+57,441,81,24,INK,"",0,0)
@@ -1739,7 +1815,7 @@ func reel():
 	await tap_point(348,H-151)
 	assert(section=="board" and d.energy==12)
 	d.energy=9
-	hud_energy.text=balance_text()
+	fit_balance(hud_energy,balance_text(),25,80)
 	await tap_point(95,tab_top-230)
 	assert(modal=="rates")
 	await tap_point(504,H/2+84)

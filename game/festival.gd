@@ -40,13 +40,11 @@ func show_round():
 	var id=d.encounter.round
 	var p=ui.dialog("raid",title(id),1010,false)
 	stage=p
-	ui.panel(p,22,138,580,837,"112451",35,"d78b38",6,8)
-	var glow={"wheel":"185e91","drum":"593d82","hammer":"107377"}[id]
-	ui.grad(p,28,176,568,242,"112451",glow)
-	ui.grad(p,28,418,568,358,glow,"112451")
+	var glow={"wheel":"2579b8","drum":"7853b5","hammer":"128a8b"}[id]
+	ui.surface(p,25,138,574,555,glow,"1d345b",35,6,4)
 	for i in 3:
 		var slot=ui.group(p,40+i*183,702,177,86)
-		ui.panel(slot,0,0,177,86,COLORS[i],24,"ffffff99",3,3)
+		ui.panel(slot,0,0,177,86,["fff0ce","daf6ed","e1efff"][i],24)
 		ui.icon(slot,PRIZES[i],6,11,64)
 		ui.label(slot,"+"+ui.countstr(game.payout(game.LOOT[i])),68,5,101,75,30,BLUE)
 	match id:
@@ -118,7 +116,7 @@ func show_drums(p):
 	prompt=ui.label(p,t("순서를 기억하세요!","Remember the order!"),39,164,546,67,36,CREAM,BLUE,5)
 	for j in 3:
 		var cell=ui.group(p,99+j*148,259,128,105)
-		ui.panel(cell,0,0,128,105,"1a1c48",25,"cd8aee",4,6)
+		ui.panel(cell,0,0,128,105,"1224489e",25)
 		beats.append(cell)
 		var b=ui.face(p,45+180*j,434,174,220,["red","green","blue"][j],33)
 		ui.icon(b,42,11,15,152)
@@ -165,7 +163,7 @@ func listen():
 		var cell=beats[k]
 		cell.modulate=Color.WHITE
 		ui.clear(cell)
-		ui.panel(cell,0,0,128,105,"171e46",25,"cf92ff",4)
+		ui.panel(cell,0,0,128,105,"1224489e",25)
 		if k<e.taps.size():write_beat(k,e.taps[k],e.taps[k]==e.beats[k])
 		else:ui.label(cell,"?",0,0,128,105,49,"dfb8ff",BLUE,4)
 	prompt.text=t("같은 순서로 북을 쳐요!","Tap the drums in order!")
@@ -183,12 +181,12 @@ func tap(i):
 
 func show_hammer(p):
 	ui.label(p,t("보석 구간에 맞춰 쳐요!","Strike in the gem zone!"),42,173,540,65,37,CREAM,BLUE,5)
-	ui.panel(p,181,256,262,251,"083955",121,"36c3ad",6)
+	ui.surface(p,181,256,262,251,"47bbb4","166387",121,5)
 	hammer=ui.icon(p,40,183,231,267)
 	hammer.pivot_offset=Vector2(116,215)
 	hammer.rotation=-0.4
 	var center=d.encounter.center
-	ui.panel(p,54,540,516,106,"0a2044",34,GOLD,5)
+	ui.panel(p,54,540,516,106,"123458",34)
 	ui.panel(p,72,554,480,78,COLORS[0],25)
 	ui.panel(p,72+(center-0.225)*480,554,216,78,COLORS[1],17)
 	ui.panel(p,72+(center-0.085)*480,554,81.6,78,COLORS[2],10)

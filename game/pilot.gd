@@ -7,9 +7,9 @@ const NOTES=[
 	["가장 적게 움직인 말부터 골라요","Move the least-used runner first"],
 	["같은 칸에 모여 배율을 키워요","Land on friends and increase stacks"],
 	["주머니와 상자, 완주 보상을 노려요","Look for pouches, chests and laps"]]
-const BLUE="11365b"
-const PALE="ffefad"
-const INK="392743"
+const PRESETS=[0,5,10,20]
+const MINT="d9f7ee"
+const TEAL="00796b"
 var ui
 var game
 var d
@@ -26,6 +26,7 @@ var memory={}
 var begin_coins=0
 var selector
 var step_label
+var preset_row
 
 func setup(parent):
 	ui=parent
@@ -37,46 +38,75 @@ func t(a,b):
 
 func configure():
 	if active or ui.busy:return
+	if is_instance_valid(ui.current_toast):ui.current_toast.queue_free()
 	reserve=mini(d.reserve,d.energy)
 	mode=d.strategy
 	var p=ui.dialog("pilot",t("AI 자동 진행","AI play"),1085)
-	ui.label(p,t("최소로 남길 윷 개수","Minimum to keep"),45,142,355,56,33,BLUE,"",0,0)
-	ui.label(p,t("보유  %s개","Have  %s")%ui.countstr(d.energy),383,146,198,50,26,INK)
-	ui.panel(p,34,208,556,106,"163858",29,"ffbd44",4)
+	ui.label(p,t("남길 윷","Minimum to keep"),36,142,349,50,32,ui.INK,"",0,0)
+	var balance=t("보유  %s개","Have  %s")%ui.countstr(d.energy)
+	var width=minf(160,ui.typeface(balance).get_string_size(balance,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x+10)
+	ui.icon(p,1,542-width,143,44)
+	ui.label(p,balance,589-width,142,width,48,25,ui.MUTED,"",0,2)
+	ui.panel(p,32,205,560,102,"e9f3f5",29)
 	for i in 4:
 		var value=[-10,-1,1,10][i]
-		ui.action(p,("+" if value>0 else "")+str(value),[44,139,397,492][i],220,89,79,adjust.bind(value),"blue",28)
-	step_label=ui.label(p,"",229,217,166,85,44,PALE,BLUE,4)
-	for j in 4:
-		var value=[0,5,10,20][j]
-		var title=str(value)
-		ui.action(p,title,36+139*j,329,132,61,preset.bind(value),"blue",24)
-	ui.label(p,t("AI는 어떻게 움직일까요?","Choose a play style"),35,410,554,59,34,BLUE)
-	selector=ui.group(p,33,476,558,447)
+		var text=("+" if value>0 else "−")+str(absi(value))
+		var key=ui.group(p,[43,138,397,492][i],216,89,80)
+		ui.surface(key,0,0,89,80,"ffffff","f7fcff",20,3,2)
+		ui.label(key,text,2,-2,85,80,31,TEAL if value>0 else ui.BLUE)
+		ui.hit(key,-2,-5,93,90,adjust.bind(value),key).accessibility_name=text
+	step_label=ui.label(p,"",231,214,162,84,48,ui.INK)
+	preset_row=ui.group(p,32,322,560,72)
+	update_reserve()
+	ui.label(p,t("이동 방식","Choose a play style"),36,407,552,61,32,ui.INK,"",0,0)
+	selector=ui.group(p,32,471,560,400)
 	update_options()
-	ui.action(p,t("AI 돌리기","Start AI"),71,946,482,100,start,"green",43)
+	ui.label(p,t("한 번에 윷 %d개  ·  남길 윷은 쓰지 않아요","Cost %d  •  Stops before dropping below reserve")%d.rate,30,881,564,46,24,ui.MUTED)
+	ui.action(p,t("AI 시작","Start AI"),40,945,544,101,start,"green",39)
+
+func update_reserve():
+	step_label.text=ui.countstr(reserve)
+	var width=ui.typeface(step_label.text).get_string_size(step_label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,48).x
+	step_label.add_theme_font_size_override("font_size",mini(48,floori(48*156/maxf(width,1))))
+	ui.clear(preset_row)
+	for j in PRESETS.size():
+		var value=PRESETS[j]
+		var current=reserve==value
+		var key=ui.group(preset_row,143*j,0,131,72)
+		ui.panel(key,0,3,131,66,TEAL if current else "edf3f6",26)
+		ui.label(key,str(value),4,0,123,72,29,"ffffff" if current else ui.BLUE)
+		ui.hit(key,0,-3,131,78,preset.bind(value),key).accessibility_name=str(value)
 
 func update_options():
-	step_label.text=ui.countstr(reserve)
 	ui.clear(selector)
 	for i in 4:
-		var cell=ui.group(selector,0,i*100,558,94)
+		var cell=ui.group(selector,0,i*100,560,98)
 		var chosen=mode==i
-		ui.panel(cell,0,0,558,94,"0c797c" if chosen else "f7dfb3",23,"ffbf39" if chosen else "ecc488",4 if chosen else 2)
-		ui.icon(cell,[ui.portrait(d.team[0]),5,23,2][i],16,6,80)
-		ui.label(cell,game.text(MODES[i]),109,4,369,45,30,PALE if chosen else BLUE,"",0,0)
-		ui.label(cell,game.text(NOTES[i]),108,48,390,39,23,"ffffff" if chosen else INK,"",0,0)
-		ui.panel(cell,497,26,42,42,"fbf4da",21,"ffc442" if chosen else "c99c6b",4)
-		if chosen:ui.panel(cell,507,36,22,22,"00aa7c",12)
-		ui.hit(cell,0,0,558,94,select.bind(i),cell)
-	ui.label(selector,t("한 번에 윷 %d개  ·  최소 수량을 지키고 멈춰요","Cost %d  •  Stops before dropping below reserve")%d.rate,0,404,558,44,25,BLUE)
+		var title=game.text(MODES[i])
+		if chosen:
+			ui.panel(cell,0,0,560,98,MINT,25,"71d5bf",2)
+			ui.panel(cell,500,28,42,42,"039e87",21)
+			var tick=Line2D.new()
+			tick.points=PackedVector2Array([Vector2(511,49),Vector2(518,56),Vector2(531,42)])
+			tick.width=5
+			tick.begin_cap_mode=Line2D.LINE_CAP_ROUND
+			tick.end_cap_mode=Line2D.LINE_CAP_ROUND
+			tick.antialiased=true
+			cell.add_child(tick)
+			ui.label(cell,game.text(NOTES[i]),96,50,393,39,23,"295e65","",0,0)
+		else:
+			if i<3 and mode!=i+1:ui.panel(cell,96,98,440,2,"e1eaed",1)
+			ui.panel(cell,504,32,34,34,"ffffff",17,"c1d2dc",3)
+		ui.icon(cell,[ui.portrait(d.team[0]),5,23,2][i],14,14,70)
+		ui.label(cell,title,96,6 if chosen else 24,389,49,30,TEAL if chosen else ui.INK,"",0,0)
+		ui.hit(cell,0,0,560,98,select.bind(i),cell).accessibility_name=title
 
 func adjust(by):
 	preset(reserve+by)
 
 func preset(value):
 	reserve=clampi(value,0,d.energy)
-	step_label.text=ui.countstr(reserve)
+	update_reserve()
 
 func select(i):
 	mode=i
@@ -108,9 +138,12 @@ func start():
 	shield=ui.group(ui.root_ui,-500,-300,1720,ui.H+600)
 	shield.mouse_filter=Control.MOUSE_FILTER_STOP
 	var row=ui.group(shield,500,300+ui.tab_top,720,140)
-	ui.panel(row,-160,0,1040,195+ui.foot,"112e50",0,"ffc448",4)
-	ui.label(row,"AI   ·   "+game.text(MODES[mode]),19,12,402,51,31,PALE)
-	remaining_label=ui.label(row,"",16,66,413,50,25,"ffffff")
+	ui.panel(row,-160,0,1040,195+ui.foot,"fffdf6",0,"",0,7)
+	ui.panel(row,29,22,69,45,MINT,21)
+	ui.label(row,"AI",29,22,69,45,27,TEAL)
+	ui.label(row,game.text(MODES[mode]),110,17,312,54,30,ui.INK,"",0,0)
+	remaining_label=ui.label(row,"",29,71,393,44,25,ui.MUTED,"",0,0)
+	update_progress()
 	ui.action(row,t("AI 멈추기","Stop AI"),438,20,253,92,stop,"red",32)
 
 func stop():
@@ -126,13 +159,17 @@ func finish():
 	stop()
 	if is_instance_valid(ui.current_toast):ui.current_toast.queue_free()
 	var p=ui.dialog("summary",t("AI 진행 완료","AI finished"),710)
-	ui.icon(p,ui.portrait(d.companion),213,139,198)
-	ui.label(p,game.text(MODES[mode])+t("    ·    %d턴","    •    %d turns")%turns,25,333,574,61,33,BLUE)
-	ui.label(p,t("남은 윷 %s개   ·   최소 %s개","%s throws left   •   Reserve %s")%[ui.countstr(d.energy),ui.countstr(reserve)],22,404,580,53,29,INK)
+	ui.panel(p,226,152,172,172,MINT,86)
+	ui.icon(p,ui.portrait(d.companion),215,133,194)
+	ui.label(p,game.text(MODES[mode])+t("    ·    %d턴","    •    %d turns")%turns,28,328,568,59,32,ui.INK)
+	ui.label(p,t("남은 윷 %s개   ·   최소 %s개","%s throws left   •   Reserve %s")%[ui.countstr(d.energy),ui.countstr(reserve)],32,467,560,63,27,ui.MUTED)
 	var net=d.coins-begin_coins
 	var change=("−" if net<0 else "+")+ui.countstr(absi(net))
-	ui.label(p,change+t("냥"," coins"),24,466,576,60,35,"cb3b42" if net<0 else "007a66")
-	ui.action(p,t("확인","Done"),134,557,356,97,ui.dismiss,"green",39)
+	var text=change+t("냥"," coins")
+	var width=minf(446,ui.typeface(text).get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,47).x+14)
+	ui.icon(p,0,312-width/2-35,395,67)
+	ui.label(p,text,312-width/2+38,390,width,77,47,"c53a4d" if net<0 else TEAL)
+	ui.action(p,t("확인","Done"),80,558,464,101,ui.dismiss,"green",37)
 
 func decide():
 	var best=[]
@@ -186,12 +223,19 @@ func play_pair():
 	ui.flip(choice)
 	if not d.puzzle.is_empty():memory[choice]=d.puzzle[choice]
 
+func update_progress():
+	var text=t("%d턴   ·   윷 %s개   ·   목표 %s","%d turns   •   %s left   •   Keep %s")%[turns,ui.countstr(d.energy),ui.countstr(reserve)]
+	if text==remaining_label.text:return
+	remaining_label.text=text
+	var width=ui.typeface(text).get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x
+	remaining_label.add_theme_font_size_override("font_size",mini(25,floori(25*385/maxf(width,1))))
+
 func _process(delta):
 	if not active:return
 	if ui.section!="board" or ui.closing:
 		stop()
 		return
-	remaining_label.text=t("%d턴   ·   윷 %s개   ·   목표 %s","%d turns   •   %s left   •   Keep %s")%[turns,ui.countstr(d.energy),ui.countstr(reserve)]
+	update_progress()
 	if ui.busy or ui.puzzle_lock:return
 	waited-=delta
 	if waited>0:return

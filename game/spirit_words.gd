@@ -28,7 +28,6 @@ const PACK={
 	"Suggest":["おまかせ","随机","Suggérer","Vorschlag","Sugerir","Acak","Sugerir","สุ่มชื่อ","Mungkahi"],
 	"Change nickname":["ニックネーム変更","更改昵称","Changer de pseudo","Spitzname ändern","Alterar apelido","Ganti nama","Cambiar apodo","เปลี่ยนชื่อเล่น","Palitan ang palayaw"],
 	"Nickname updated":["ニックネームを変更しました","昵称已更新","Pseudo modifié","Spitzname geändert","Apelido alterado","Nama diperbarui","Apodo actualizado","เปลี่ยนชื่อแล้ว","Napalitan ang palayaw"],
-	"One free throw":["無料でもう1回","免费投掷1次","Un lancer gratuit","Ein Freiwurf","Uma jogada grátis","Satu lemparan gratis","Una tirada gratis","โยนฟรีหนึ่งครั้ง","Isang libreng tira"],
 	"Save":["保存","保存","Enregistrer","Speichern","Salvar","Simpan","Guardar","บันทึก","I-save"],
 	"%d steps":["%d回の順番","%d 步","%d étapes","%d Schritte","%d passos","%d langkah","%d pasos","%d ขั้น","%d na hakbang"],
 	"Rawr! That tickles!":["ガオー！くすぐったい！","嗷呜！好痒！","Grrr ! Ça chatouille !","Grrr! Das kitzelt!","Grrr! Faz cócegas!","Aum! Geli!","¡Grrr! ¡Cosquillas!","โฮก! จั๊กจี้จัง!","Grrr! Nakakakiliti!"],

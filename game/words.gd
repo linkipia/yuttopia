@@ -1,6 +1,7 @@
 extends RefCounted
 ## Local game text in ja, zh, fr, de, pt-BR, id, es-MX, th and fil.
 const PACK={
+	"PLAY":["スタート","开始","JOUER","SPIELEN","JOGAR","MAIN","JUGAR","เล่น","MAGLARO"],
 	"Sign in with Google":["Google でログイン","使用 Google 继续","Se connecter avec Google","Mit Google anmelden","Entrar com o Google","Masuk dengan Google","Iniciar sesión con Google","ลงชื่อเข้าใช้ด้วย Google","Mag-sign in gamit ang Google"],
 	"Play as guest":["ゲストでプレイ","本机游戏","Jouer en invité","Als Gast spielen","Jogar como visitante","Main sebagai tamu","Jugar como invitado","เล่นในฐานะผู้เยี่ยมชม","Maglaro bilang bisita"],
 	"Saved only on this device":["この端末にのみ保存","仅在此设备上保存","Enregistré sur cet appareil uniquement","Nur auf diesem Gerät gespeichert","Salvo apenas neste dispositivo","Hanya tersimpan di perangkat ini","Solo se guarda en este dispositivo","บันทึกในอุปกรณ์นี้เท่านั้น","Sa device na ito lang naka-save"],
@@ -34,8 +35,6 @@ const PACK={
 	"TOSS!":["投げる！","投掷！","Lancer !","Werfen!","Jogar!","Lempar!","¡Tirar!","โยน!","Ihagis!"],
 	"Refill":["補充","补充","Recharger","Aufladen","Repor","Isi ulang","Recargar","เติม","Dagdag"],
 	"%d free throws":["無料であと%d回","免费投掷%d次","%d lancers gratuits","%d Freiwürfe","%d jogadas grátis","%d lemparan gratis","%d tiradas gratis","โยนฟรี %d ครั้ง","%d libreng hagis"],
-	"Cost %d   •   Rewards ×%d":["消費 %d • 報酬 ×%d","消耗 %d • 奖励 ×%d","Coût %d • Gains ×%d","Kosten %d • Gewinn ×%d","Custo %d • Prêmios ×%d","Biaya %d • Hadiah ×%d","Costo %d • Premios ×%d","ใช้ %d • รางวัล ×%d","Gamit %d • Gantimpala ×%d"],
-	"Need throws?  Watch an ad for +5":["広告で投げる回数 +5","次数不足？看广告 +5","Une pub pour 5 lancers ?","Werbung für 5 Würfe ansehen","Veja um anúncio e ganhe 5 jogadas","Tonton iklan untuk 5 lemparan","Mira un anuncio para 5 tiradas","ดูโฆษณาเพื่อโยนเพิ่ม 5 ครั้ง","Manood ng ad para sa 5 hagis"],
 	"Visit":["訪問","拜访","Visite","Besuch","Visitar","Kunjungi","Visitar","เยี่ยม","Bisitahin"],
 	"Estates":["土地","地产","Terrains","Grundstücke","Terrenos","Tanah","Terrenos","ที่ดิน","Lupa"],
 	"Choose a runner":["コマを選ぼう","选择棋子","Choisis un pion","Figur wählen","Escolha uma peça","Pilih pion","Elige una ficha","เลือกหมาก","Pumili ng piyesa"],
@@ -93,7 +92,6 @@ const PACK={
 	"Come back tomorrow!":["また明日！","明天再来！","À demain !","Bis morgen!","Volte amanhã!","Kembali besok!","¡Vuelve mañana!","พรุ่งนี้มาใหม่นะ!","Bukas ulit!"],
 	"Collect!":["受け取る","领取！","Récupérer","Abholen!","Receber!","Ambil!","¡Recibir!","รับเลย!","Kunin!"],
 	"Gift collected!   +3 throws":["受取完了！投げる回数 +3","礼物已领取！投掷 +3","Cadeau reçu ! +3 lancers","Geschenk erhalten! +3 Würfe","Presente recebido! +3 jogadas","Hadiah diambil! +3 lemparan","¡Regalo recibido! +3 tiradas","รับแล้ว! โยน +3","Nakuha na! +3 hagis"],
-	"Choose your mission":["訪問方法を選ぼう","选择拜访方式","Choisis ta mission","Wähle deine Mission","Escolha a missão","Pilih misi","Elige tu misión","เลือกภารกิจ","Pumili ng misyon"],
 	"Goblin raid":["鬼の宝探し","鬼怪夺宝","Raid du gobelin","Koboldraub","Saque do duende","Serbuan goblin","Saqueo del duende","ชิงสมบัติ","Salakay ng duwende"],
 	"Royal inspection":["王の密偵","暗行御史","Inspection royale","Königsprüfung","Inspeção real","Inspeksi kerajaan","Inspección real","ผู้ตรวจการ","Inspeksiyon"],
 	"Pick a site & spin":["建物を選んで回す","选择建筑后转动","Choisis un site et tourne","Wählen und drehen","Escolha e gire","Pilih lokasi dan putar","Elige y gira","เลือกอาคารแล้วหมุน","Pumili at paikutin"],
@@ -170,7 +168,6 @@ const PACK={
 	"Spirit collection":["神獣図鑑","神兽图鉴","Esprits","Geistersammlung","Coleção de espíritos","Koleksi roh","Colección de espíritus","สะสมเทพ","Koleksiyon ng diwa"],
 	"My record":["記録","我的记录","Mon bilan","Bilanz","Histórico","Rekorku","Mi récord","สถิติ","Tala ko"],
 	"Preview royal parade":["王の行列を見る","预览国王巡游","Voir le défilé royal","Königsumzug ansehen","Ver desfile real","Lihat parade raja","Ver desfile real","ดูขบวนเสด็จ","Tingnan ang parada"],
-	"Not yet unlocked":["未解放","尚未解锁","Verrouillé","Gesperrt","Bloqueado","Terkunci","Bloqueado","ยังล็อกอยู่","Nakasara"],
 	"Next   •   ":["次 •   ","下一级 •   ","Suivant •   ","Weiter •   ","Próximo •   ","Berikut •   ","Siguiente •   ","ถัดไป •   ","Susunod •   "],
 	"Fully evolved":["進化完了","已完全进化","Évolution maximale","Voll entwickelt","Evolução máxima","Evolusi penuh","Evolución máxima","พัฒนาสูงสุด","Ganap na umunlad"],
 	"Active":["同行中","同行中","Actif","Aktiv","Ativo","Aktif","Activo","ใช้อยู่","Aktibo"],

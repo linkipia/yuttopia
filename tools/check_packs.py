@@ -30,12 +30,12 @@ strings={json.loads(s) for s in re.findall(q,code)}
 print('No literal references:',sorted(messages.keys()-strings))
 assert messages.keys()<=strings
 for i,tag in enumerate('ko en ja zh fr de pt id es th fil'.split()):
-    fname={'ko':'TravelKO','ja':'TravelJP','zh':'TravelSC','th':'TravelThai'}.get(tag,'lilitaone-LilitaOne-Regular')
+    fname={'ko':'VoyageHangul','ja':'TravelJP','zh':'TravelSC','th':'TravelThai'}.get(tag,'VoyageRound')
     font=TTFont(root/'fonts'/(fname+'.ttf'))
     glyphs=set(map(chr,font.getBestCmap()))
     if tag=='ko':
-        assert "korean.fallbacks=[LATIN]" in sources['skin']
-        glyphs.update(map(chr,TTFont(root/'fonts/lilitaone-LilitaOne-Regular.ttf').getBestCmap()))
+        assert "korean.fallbacks=[KO]" in sources['skin']
+        glyphs.update(map(chr,TTFont(root/'fonts/VoyageRound.ttf').getBestCmap()))
     text=''.join(pairs.values()) if i==0 else ''.join(messages) if i==1 else ''.join(x[i-2] for x in messages.values())
     absent={ch for ch in text if not ch.isspace() and ch not in glyphs}
     print(tag,'distinct characters',len(set(text)),'missing',sorted(absent))

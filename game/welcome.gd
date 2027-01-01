@@ -1,9 +1,10 @@
 extends Node
 ## Short first-run tour using the live board, roll and capture animations.
-const BLUE="10375c"
-const PALE="fff0b2"
-const JADE="007665"
+const INK="213853"
+const MUTED="45627c"
+const JADE="007969"
 const Basics=preload("res://game/yut_basics.gd")
+const Display=preload("res://game/prize_display.gd")
 var ui
 var game
 var d
@@ -27,17 +28,15 @@ func resume():
 
 func greet():
 	var p=ui.dialog("intro",t("윷topia에 온 걸 환영해!","Welcome to Yutopia!"),864,false)
-	ui.panel(p,31,148,562,329,"0b5473",34,"ffcf60",4)
-	ui.panel(p,44,161,536,303,"79d8cf",26)
-	ui.panel(p,52,170,520,115,"ffffff1a",21)
-	for j in 6:ui.icon(p,13,72+(j%2)*428,194+92*(j/2),45)
-	ui.bob(ui.icon(p,ui.portrait(d.companion),160,142,304),0)
-	ui.panel(p,98,418,428,75,BLUE,36,"ffd063",4,3)
-	ui.label(p,t("첫 신수 선물","First spirit")+"  ·  "+game.text(game.BEASTS[d.companion]),110,418,404,72,32,PALE)
+	Display.stage(ui,p,31,143,562,316,"8ce3e3",32,273,0.5,true)
+	Display.portrait(ui,p,ui.portrait(d.companion),312,278,287,true)
+	ui.surface(p,94,427,436,63,"078d82","007869",32,3,5)
+	ui.label(p,t("첫 신수 선물","First spirit")+"  ·  "+game.text(game.BEASTS[d.companion]),108,426,408,62,31,"ffffff")
 	ui.label(p,t("윷을 던져 엽전을 모으고","Toss the sticks to earn coins")+
-		"\n"+t("건물 5채를 완성해 마을을 키워요!","Finish five buildings to grow your village!"),30,511,564,100,32,BLUE)
-	ui.icon(p,30,102,616,66)
-	ui.label(p,t("연습을 마치면 윷 %d개 선물!","Finish the lesson for %d throws!")%game.INTRO_GIFT,173,618,363,61,30,JADE)
+		"\n"+t("건물 5채를 완성해 마을을 키워요!","Finish five buildings to grow your village!"),30,505,564,100,31,INK)
+	ui.panel(p,58,611,508,70,"fff0cb",24)
+	ui.icon(p,30,64,606,79)
+	ui.label(p,t("연습을 마치면 윷 %d개 선물!","Finish the lesson for %d throws!")%game.INTRO_GIFT,142,611,406,70,29,"96501c")
 	ui.action(p,t("시작하기","Let’s play"),83,709,458,103,begin,"green",40)
 
 func begin():
@@ -55,24 +54,31 @@ func next_step():
 
 func coach(moving):
 	ui.modal="intro"
-	var frame=ui.shade(0.37)
+	var frame=ui.shade(0.46)
 	var by=ui.tab_top-201
-	var y=by-222
-	ui.panel(frame,47,y,626,140,BLUE,33,"ffcd52",5,7)
-	ui.icon(frame,ui.portrait(d.team[0]) if moving else 30,64,y+9,118)
-	ui.label(frame,t("걸! 세 칸 앞으로","Geol! Move 3 spaces") if moving else t("첫 윷은 무료!","First toss is free!"),190,y+8,459,63,37,PALE)
-	ui.label(frame,t("신수를 눌러 주머니를 잡아 보세요","Tap your spirit to catch the pouch") if moving else t("아래 버튼을 눌러 윷을 던져요","Tap the button below to toss"),181,y+70,477,53,28,"ffffff")
-	var x=155 if moving else 147
-	var w=410 if moving else 426
-	var ring=ui.panel(frame,x,by+11,w,170 if moving else 141,"fff5c51c",37,"ffe352",7,4)
+	# The coach replaces the clock and shortcuts, including their shadows.
+	for item in ui.lower.get_children():
+		if item is Control and item.visible and (item.position.y<by or item==ui.toss_control):
+			item.hide()
+			frame.tree_exiting.connect(item.show,CONNECT_ONE_SHOT)
+	var y=by-151
+	ui.surface(frame,40,y,640,153,"ffffff","fffaf1",39,0,9)
+	var tail=ui.panel(frame,345,y+136,30,30,"fffaf1",6)
+	tail.pivot_offset=Vector2(15,15)
+	tail.rotation=PI/4
+	ui.panel(frame,58,y+16,120,120,"ddf6f0" if moving else "ffeaca",60)
+	Display.portrait(ui,frame,ui.portrait(d.team[0]) if moving else 30,118,y+74,128)
+	ui.label(frame,t("걸! 세 칸 앞으로","Geol! Move 3 spaces") if moving else t("첫 윷은 무료!","First toss is free!"),194,y+16,464,62,38,JADE,"",0,0)
+	ui.label(frame,t("신수를 눌러 주머니를 잡아 보세요","Tap your spirit to catch the pouch") if moving else t("아래 버튼을 눌러 윷을 던져요","Tap the button below to toss"),194,y+76,464,54,28,INK,"",0,0)
+	var ring=ui.panel(frame,155,by+12,410,173,"ffedb8",39) if moving else ui.panel(frame,143,by+19,434,151,"ffedb8",75)
 	var pulse=ring.create_tween().set_loops()
-	pulse.tween_property(ring,"modulate:a",0.56,0.52)
+	pulse.tween_property(ring,"modulate:a",0.45,0.52)
 	pulse.tween_property(ring,"modulate:a",1.0,0.48)
 	if moving:
 		ui.runner_card(frame,0,by+23,true)
-		ui.hit(frame,x,by+10,w,171,try_move)
+		ui.hit(frame,155,by+10,410,171,try_move).accessibility_name=t("잡기!","Catch!")
 	else:
-		ui.action(frame,t("윷 던지기","TOSS!"),155,by+17,410,125,try_toss,"orange",49,1)
+		ui.launch_pad(frame,by,t("윷 던지기","TOSS!"),try_toss,true)
 
 func try_toss():
 	if d.intro!=game.Intro.THROW:return
@@ -93,14 +99,15 @@ func reward():
 	for j in rows.size():
 		var row=rows[j]
 		var y=147+149*j
-		ui.panel(p,30,y,564,137,["bcecdc","ffdcaa","cce9ff"][j],26)
-		ui.icon(p,row[0],40,y+6,124)
-		ui.label(p,row[1],176,y+11,396,53,33,BLUE,"",0,0)
-		ui.label(p,row[2],176,y+64,397,54,27,BLUE,"",0,0)
-	ui.panel(p,32,608,560,173,"134871",29,"ffc952",4)
-	ui.bob(ui.icon(p,31,56,608,168),0)
-	ui.label(p,t("신수 선택권 +1","Spirit ticket +1"),222,625,337,57,33,PALE)
-	ui.label(p,t("윷","Throws")+"  +"+str(game.INTRO_GIFT),218,677,338,85,53,"ffffff",BLUE,5)
+		ui.panel(p,38,y+5,124,124,["d6f3e9","ffe5dc","deedff"][j],62)
+		ui.icon(p,row[0],36,y+1,128)
+		ui.label(p,row[1],183,y+11,401,53,34,INK,"",0,0)
+		ui.label(p,row[2],183,y+65,401,53,27,MUTED,"",0,0)
+		if j<2:ui.panel(p,183,y+141,401,2,"e4eaed",1)
+	Display.stage(ui,p,32,608,560,173,"ffda7f",29,145,0.19,true)
+	Display.portrait(ui,p,31,140,689,175,true)
+	ui.label(p,t("신수 선택권 +1","Spirit ticket +1"),222,624,337,57,32,"925016")
+	ui.label(p,t("윷","Throws")+"  +"+str(game.INTRO_GIFT),218,671,338,86,50,INK)
 	ui.action(p,t("다음","Next"),83,822,458,103,ui.player_name.edit.bind(true),"green",41)
 
 func finish():

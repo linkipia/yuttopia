@@ -1,5 +1,30 @@
 # Yutopia 아트 제작 기록
 
+## 월드 투어 화면 개편
+
+윷판에서 시선이 닿는 순서를 신수, 이동할 칸, 던지기 순으로 잡았다. 상단에는 프로필과 재화, 설정을 모았다. 따뜻한 흰색은 공통 바탕, 청록색은 선택 상태, 산호색은 다음 행동에 쓴다. 윷을 던지면 같은 자리에 말 선택 카드가 뜬다. 마을의 다섯 카드에는 실제 건물을 작은 카메라로 한 번씩 찍어 표시한다. 카드 위 점은 건물 단계, 아래 숫자는 다음 건설 비용이다.
+
+사용자가 제공한 화면과 [Royal Match](https://www.dreamgames.com/games/royal-match), [Royal Kingdom](https://www.dreamgames.com/games/royal-kingdom)의 공개 소개를 살펴보고 화면에서 주된 동작이 차지하는 비중과 보조 정보 배치를 비교했다. 게임에 쓰는 그림과 모형은 윷토피아의 신수, 윷, 한국 건축, 세계 여행에 맞춰 제작했다.
+
+- `art/tour_dawn.png`는 신수와 보물상자를 그린 시작 화면이다. 화면이 길어지면 아래쪽 물과 위쪽 하늘을 연장해 캐릭터 비율을 유지한다.
+- `art/yut_ribbon.png`는 던지기 버튼에 얹는 윷 묶음이다. `art/tour_nav.png`는 윷판, 상점, 여행, 임무 순서의 2×2 그림이다. 마을 그림은 방문 국가에 따라 바뀐다. 작은 크기에서도 선이 깨지지 않도록 두 파일에 밉맵을 사용한다.
+- 제목 배경, 윷 묶음, 하단 메뉴 그림은 내장 이미지 생성 도구로 새로 제작했다. 푸른 수면과 버튼의 빛, 입체감은 각각 `game/lagoon.gdshader`와 `game/porcelain.gdshader`가 그린다.
+- `game/garden.gd`가 지형마다 길과 나무, 가로등, 물가 장식을 배치한다. 같은 형태의 장식은 한꺼번에 그린다. 신수는 의상 버전을 포함해 19개 모델이며 눈빛, 발, 무늬가 입체 형태다.
+- 영문과 숫자는 [Nunito](https://github.com/google/fonts/tree/main/ofl/nunito) 860, 한글은 [Noto Sans KR](https://github.com/google/fonts/tree/main/ofl/notosanskr) 750을 바탕으로 만든 정적 글꼴을 사용한다. 라이선스는 `fonts/Nunito-OFL.txt`와 `fonts/NotoSansKR-OFL.txt`에 있다. 언어를 수정하면 `python tools/check_packs.py`로 번역과 글꼴 범위를 확인한다.
+
+### 모델 다시 만들기
+
+완성된 모델은 `models`에 들어 있다. 전체 마을 생성기인 `tools/bake.gd`를 다시 실행한 경우 프로젝트 루트에서 다음 두 명령을 순서대로 실행한다. Godot 4.7.2로 확인했다.
+
+```sh
+godot --headless --path . --script res://tools/tour_table.gd
+godot --headless --path . --script res://tools/spirit_pieces.gd
+```
+
+안드로이드 미리보기는 `Android Preview` 프리셋으로 내보낸다. 패키지는 `game.yuttopia.blossom.preview`로 분리되어 있으며 기존 앱의 저장 데이터를 공유하지 않는다. 이 빌드에서는 게스트로 시작해 화면을 살펴본다.
+
+## 이전 제작 기록
+
 게임에 포함한 이미지는 내장 ImageGen 도구로 제작했다. 사용자가 올린 이미지는 첫 시안의 간결한 조형과 여백을 정하는 참고 자료로 사용했다. 상표와 캐릭터를 포함한 원본 스크린샷은 프로젝트에 배포하지 않는다. 앱 아이콘과 풍경은 새 표지의 호랑이와 색감을 기준으로 만들었다.
 
 윷판, 말, 윷가락, 건물은 tools/sculpt.gd와 tools/bake.gd에서 생성한 Godot 3D 메시다. 표정, 귀, 머플러는 모델에 포함된다. 게임판에서 보이는 칸의 보상 문양은 3D 위에 배치한 스프라이트다.

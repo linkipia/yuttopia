@@ -5,8 +5,9 @@ const Locale=preload("res://game/locale.gd")
 const JP=preload("res://fonts/TravelJP.ttf")
 const SC=preload("res://fonts/TravelSC.ttf")
 const TH=preload("res://fonts/TravelThai.ttf")
-const KO=preload("res://fonts/TravelKO.ttf")
-const LATIN=preload("res://fonts/lilitaone-LilitaOne-Regular.ttf")
+const KO=preload("res://fonts/VoyageHangul.ttf")
+const LATIN=preload("res://fonts/VoyageRound.ttf")
+const SURFACE=preload("res://game/porcelain.gdshader")
 const HILLS=["res://art/cities.png","res://art/us.png","res://art/jp.png","res://art/cn.png","res://art/fr.png","res://art/gb.png","res://art/de.png","res://art/br.png","res://art/id.png","res://art/mx.png","res://art/th.png","res://art/ph.png"]
 const SKY_ROWS=[[0,341,663,959,1254],[0,345,644,944,1254],[0,337,654,953,1254],[0,314,627,940,1254],[0,340,654,958,1254],[0,313,627,940,1254],[0,332,645,946,1254],[0,313,627,940,1254],[0,313,627,940,1254],[0,313,627,940,1254],[0,313,627,940,1254],[0,313,627,940,1254]]
 const WORLD=preload("res://art/world.png")
@@ -26,20 +27,22 @@ const Sounds={"tap":preload("res://audio/tap.wav"),"hop":preload("res://audio/ho
 	"coin":preload("res://audio/coin.wav"),"win":preload("res://audio/win.wav"),"spark":preload("res://audio/spark.wav"),
 	"yut_hit":preload("res://audio/yut_hit.wav"),"yut_bonus":preload("res://audio/yut_bonus.wav"),
 	"flight":preload("res://audio/flight.ogg")}
-const INK="422037"
-const BLUE="11365b"
-const JADE="009f90"
-const CREAM="fff5d8"
-const PALE="ffefad"
-const GOLD="ffc843"
-const RUBY="fa525b"
+const INK="213853"
+const BLUE="1b4265"
+const JADE="058674"
+const CREAM="fffaf1"
+const PALE="fff0ba"
+const GOLD="ffc552"
+const RUBY="f74862"
+const PAPER="fffaf0"
+const MUTED="536f84"
 const SCHEMES={
-	"green":["123833","a96417","ffe17c","0a8559","70ed4c","18be55","0e643d"],
-	"orange":["611c3d","bf4526","ffed8a","d64a21","ffd133","ff8823","8f2b22"],
-	"blue":["092952","13728d","b0ffff","1a69b9","35e6e6","13a6eb","11457b"],
-	"red":["721b3a","bf3143","ffce77","c83358","ff8a66","ff4351","811b37"],
-	"gray":["364767","738396","f7f1d3","6e8290","c2d8df","9badbc","475875"],
-	"plum":["431f56","74399b","ffcfee","8044b8","df99ff","a566ea","492878"]}
+	"green":["125d5c","117467","b0facc","0d917b","20c99d","00a685","096354"],
+	"orange":["a63232","b74322","fff19b","f77c32","ff9152","ff5541","a5332b"],
+	"blue":["1b4568","167d9a","e5faff","257ec6","4ab8fc","2688ef","165791"],
+	"red":["b52947","c63555","ffd0ba","cb3459","ff7a73","f64358","a72e41"],
+	"gray":["6a869c","798fa5","f8fafc","899eae","b2c3d0","92a9bb","4e677e"],
+	"plum":["52388c","8357ca","e5d0ff","7957d6","a989fc","805ce4","5231a1"]}
 var game=preload("res://game/voyage.gd").new()
 var d
 var root_ui=Control.new()
@@ -52,6 +55,7 @@ var top=0.0
 var foot=0.0
 var icons=[]
 var blossom_start:int
+var nav_start:int
 var music=AudioStreamPlayer.new()
 var clock=0.0
 var _last_sfx=0
@@ -61,8 +65,8 @@ var soundless=false
 var korean=FontVariation.new()
 
 func setup(testing):
-	korean.base_font=KO
-	korean.fallbacks=[LATIN]
+	korean.base_font=LATIN
+	korean.fallbacks=[KO]
 	game.start(testing)
 	d=game.data
 	soundless=testing
@@ -123,6 +127,8 @@ func setup(testing):
 	blossom_start=icons.size()
 	append_icon_grid(BLOSSOM_CHESTS,4,2)
 	icons.append(preload("res://art/toll.png"))
+	nav_start=icons.size()
+	append_icon_grid(preload("res://art/tour_nav.png"),2,2)
 	add_child(sky)
 	sky.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sky.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -196,32 +202,34 @@ func scenery(i):
 
 func paint(key,city=-1):
 	if key=="cover":
-		sky.texture=load("res://art/cover.png")
+		sky.texture=load("res://art/tour_dawn.png")
 		sky.visible=false
-		grad(world,-620,-360,1960,2350,"02bbf4","0495af")
-		var backdrop=place(world,NinePatchRect.new(),0,0,720,H)
-		backdrop.texture=sky.texture
-		backdrop.region_rect=Rect2(Vector2.ZERO,sky.texture.get_size())
-		var magnify=1.0+clamp((H-1280)*0.000135,0.0,0.037)
-		backdrop.scale=Vector2.ONE*720.0*magnify/sky.texture.get_width()
-		backdrop.position.x=(720-720*magnify)/2
-		var shift=maxf((H-1280*magnify)*0.46,top-27.0)
-		backdrop.size=Vector2(720*magnify,H-shift+1)/backdrop.scale
-		# Keep the treasure chest, landmarks and coastline above the stretch area.
-		backdrop.patch_margin_top=int(sky.texture.get_height()*0.89)
-		backdrop.patch_margin_bottom=1
-		backdrop.position.y=shift
-		if shift>0.5:
+		grad(world,-620,-360,1960,2500,"109eee","06bbbf")
+		var img_size=sky.texture.get_size()
+		var scale_px=minf(720.0/img_size.x,(H-top-foot-240)/(img_size.y*0.794))
+		var natural=img_size*scale_px
+		var gap=H-natural.y
+		var y=maxf(top-25.0,gap*0.28)
+		# Stretch only the clear sky/sea beyond the central painted area.
+		var rect=place(world,NinePatchRect.new(),0,0,720,H)
+		rect.texture=sky.texture
+		rect.region_rect=Rect2(Vector2.ZERO,img_size)
+		rect.axis_stretch_horizontal=NinePatchRect.AXIS_STRETCH_MODE_STRETCH
+		rect.scale=Vector2.ONE*scale_px
+		rect.size=Vector2(720,H-y+1)/scale_px
+		rect.patch_margin_top=int(img_size.y*0.792)
+		rect.patch_margin_bottom=1
+		rect.position.y=y
+		if y>0:
 			var strip=AtlasTexture.new()
 			strip.atlas=sky.texture
-			strip.region=Rect2(0,0,sky.texture.get_width(),4)
-			var fill=place(world,TextureRect.new(),backdrop.position.x,0,720*magnify,shift+1)
+			strip.region=Rect2(0,0,img_size.x,3)
+			var fill=place(world,TextureRect.new(),0,0,720,y+1)
 			fill.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 			fill.texture=strip
-		# The logo already spells 윷 in Korean. Other languages get a phonetic cue.
 		var pronunciation=t("","YUT")
 		if not pronunciation.is_empty():
-			var reading=label(world,pronunciation,backdrop.position.x+97*magnify,shift+349*magnify,96*magnify,51*magnify,36,"fff8ce","064b88",7)
+			var reading=label(world,pronunciation,98,y+natural.y*0.232,94,47,31,"fffdf3","094c81",5)
 			reading.name="YutReading"
 			reading.pivot_offset=reading.size/2
 			reading.rotation=-0.08
@@ -230,10 +238,12 @@ func paint(key,city=-1):
 	sky.visible=false
 	var i=game.lvl() if city<0 else city
 	var background=group(world)
-	var y=top+314+(H-1280-top-foot)*0.521
-	grad(background,-620,-320,1960,342+H,GRASS[i],HORIZON[i])
+	var y=top+294+(H-1280-top-foot)*0.56
+	var low=Color(GRASS[i]).lerp(Color("c7f2ec"),0.53)
+	var deep=Color(HORIZON[i]).lerp(Color("74cde1"),0.56)
+	grad(background,-620,-320,1960,342+H,low,deep)
 	var landscape=scenery(i)
-	var headroom=maxf(0.0,y+8-720.0*landscape.region.size.y/landscape.region.size.x*1.15)
+	var headroom=maxf(0.0,y+8-720.0*landscape.region.size.y/landscape.region.size.x*1.24)
 	if headroom>0:
 		var strip=AtlasTexture.new()
 		strip.atlas=landscape.atlas
@@ -244,8 +254,19 @@ func paint(key,city=-1):
 	var distant=place(background,TextureRect.new(),0,headroom,720,y+8-headroom)
 	distant.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	distant.texture=landscape
-	grad(background,0,y-37,720,45,GRASS[i]+"00",GRASS[i])
-	grad(background,0,y+7,720,H-y-5,GRASS[i],HORIZON[i])
+	grad(background,0,y-45,720,53,Color(low,0),low)
+	grad(background,0,y+6,720,H-y-4,low,deep)
+	if key in ["board","landscape"]:
+		var water=place(background,ColorRect.new(),0,y-10,720,H-y+10)
+		var material=ShaderMaterial.new()
+		material.shader=preload("res://game/lagoon.gdshader")
+		material.set_shader_parameter("aspect",(H-y+10.0)/720)
+		material.set_shader_parameter("tide",1.0 if Region.TERRAIN[i] in [1,3,4,5,7] else 0.60)
+		water.material=material
+	if key=="paper":
+		grad(background,0,top+85,720,280,"eef6fc00","ecf4f7")
+		panel(background,0,top+364,720,H,"ecf4f7",0)
+
 
 func start_music(title=false,fade_in=0.36):
 	if soundless:return
@@ -298,17 +319,34 @@ func panel(parent,x,y,w,h,c,r=20,border="",line=0,shadow=0):
 	var box=StyleBoxFlat.new()
 	box.bg_color=Color(c)
 	box.set_corner_radius_all(int(min(r,h/2,w/2)))
-	box.corner_detail=12
+	box.corner_detail=16
 	if line:
 		box.border_color=Color(border)
 		box.set_border_width_all(line)
 	if shadow>0:
-		box.shadow_color=Color(0.06,0.03,0.13,0.32)
-		box.shadow_size=shadow
-		box.shadow_offset=Vector2(0,shadow*0.7)
+		box.shadow_color=Color("10305738")
+		box.shadow_size=maxi(3,int(shadow*1.6))
+		box.shadow_offset=Vector2(0,shadow*0.76)
 	var n=place(parent,Panel.new(),x,y,w,h)
 	n.add_theme_stylebox_override("panel",box)
 	return n
+
+## Gradient and bevel are drawn as one silhouette. Only elevated controls need a shadow.
+func surface(parent,x,y,w,h,top_color,bottom_color,radius=28,depth=0,shadow=0):
+	var curve=clampf(radius,0,minf(w,h)*0.5)
+	var tile=group(parent,x,y,w,h)
+	if shadow>0:
+		panel(tile,2,2,w-4,h-4,"00000000",curve,"",0,shadow)
+	var rect=place(tile,ColorRect.new(),0,0,w,h)
+	var material=ShaderMaterial.new()
+	material.shader=SURFACE
+	material.set_shader_parameter("extent",Vector2(w,h))
+	material.set_shader_parameter("radius",curve)
+	material.set_shader_parameter("relief",float(depth))
+	material.set_shader_parameter("light_color",Color(top_color))
+	material.set_shader_parameter("deep_color",Color(bottom_color))
+	rect.material=material
+	return tile
 
 func grad(parent,x,y,w,h,c1,c2):
 	var g=Gradient.new()
@@ -359,10 +397,11 @@ func label(parent,txt,x,y,w,h,fs,color="ffffff",stroke="",sw=6,align=1):
 	node.add_theme_color_override("font_color",Color(color))
 	node.add_theme_constant_override("line_spacing",-1)
 	if stroke!="":
-		node.add_theme_color_override("font_outline_color",Color(stroke))
-		node.add_theme_constant_override("outline_size",sw)
-		node.add_theme_color_override("font_shadow_color",Color("26103675"))
-		node.add_theme_constant_override("shadow_offset_y",3)
+		# A restrained contact shadow keeps captions legible over moving scenery.
+		node.add_theme_color_override("font_outline_color",Color(Color(stroke),0.45))
+		node.add_theme_constant_override("outline_size",clampi(int(sw*0.27),0,4))
+		node.add_theme_color_override("font_shadow_color",Color(Color(stroke),0.64))
+		node.add_theme_constant_override("shadow_offset_y",2 if fs>=36 else 1)
 		node.add_theme_constant_override("shadow_offset_x",0)
 	node.horizontal_alignment=align
 	node.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
@@ -387,45 +426,39 @@ func hit(parent,x,y,w,h,cb,shrink=null,sound=true):
 	return btn
 
 func face(parent,x,y,w,h,scheme="green",r=40):
-	var p=group(parent,x,y,w,h)
 	var c=SCHEMES[scheme]
-	var depth=clampi(int(h*0.08),4,10)
-	panel(p,0,2,w,h,c[0],r,"",0,5)
-	panel(p,3,2,w-6,h-5,c[1],r-3)
-	panel(p,3,0,w-6,h-depth,c[2],r-3)
-	panel(p,8,5,w-16,h-depth-9,c[3],r-7)
-	panel(p,10,6,w-20,h-depth-17,c[4],r-9)
-	panel(p,11,11,w-22,h-depth-22,c[5],r-10)
-	panel(p,14,10,w-28,(h-depth-19)*0.45,"ffffff18",r-14)
-	if w>130:panel(p,r*0.78,11,w*0.245,4,"ffffff89",2)
-	return p
+	var q=group(parent,x,y,w,h)
+	var depth=clampf(h*0.069,4,8)
+	surface(q,0,0,w,h,c[4],c[5],minf(r,30),depth,6)
+	return q
 
 func action(parent,txt,x,y,w,h,cb,scheme="green",fs=38,art=-1):
-	var q=face(parent,x,y,w,h,scheme,min(h/2,44))
-	var extra=0
+	var q=face(parent,x,y,w,h,scheme,minf(h*0.36,31))
+	var extra=0.0
 	if art!=-1:
-		var sz=h*0.744
-		icon(q,art,16,(h-sz)*0.34,sz)
-		extra=sz+9
-	label(q,txt,11+extra,-4,w-22-extra,h,fs,"fffcec",SCHEMES[scheme][6],6)
-	hit(q,0,0,w,h,cb,q)
+		var sz=minf(h*0.73,w*0.32)
+		icon(q,art,13,(h-sz)*0.4,sz)
+		extra=sz+7
+	label(q,txt,10+extra,-3,w-20-extra,h,fs,"ffffff",SCHEMES[scheme][6],3)
+	var b=hit(q,0,0,w,h,cb,q)
+	b.accessibility_name=txt
 	return q
 
 func badge(parent,x,y,s,txt="",color=RUBY):
-	panel(parent,x,y,s,s,color,s*0.5,"fff1af",3,2)
-	label(parent,txt,x,y,s,s,22,"ffffff","a71c44",3)
+	panel(parent,x,y,s,s,color,s*0.5,"fffdfa",2,2)
+	label(parent,txt,x+1,y,s-2,s,mini(23,s*0.69),"ffffff")
 
-func meter(parent,x,y,w,h,fraction,txt,fill="4fe764"):
-	panel(parent,x,y,w,h,"271c41",h*0.5,"ffdc75",3)
-	var width=clampf(fraction,0,1)*(w-10)
-	if width>6:
-		panel(parent,x+5,y+5,width,h-10,fill,h*0.5)
-		panel(parent,x+7,y+6,width-4,(h-10)*0.39,"ffffff55",h/4)
-	label(parent,txt,x+3,y,w-6,h,25,"ffffff",INK,5)
+func meter(parent,x,y,w,h,fraction,txt,fill="10bd98"):
+	panel(parent,x,y,w,h,"294761",h/2)
+	var width=clampf(fraction,0,1)*(w-6)
+	if width>4:
+		var light=Color(fill).lightened(0.18)
+		surface(parent,x+3,y+3,width,h-6,light,fill,h/2)
+	if not txt.is_empty():label(parent,txt,x+4,y,w-8,h,mini(26,h*0.7),"ffffff","193851",4)
 
 func enter(n,duration=0.278):
 	n.pivot_offset=n.size*0.5
-	n.scale=Vector2.ONE*0.743
+	n.scale=Vector2.ONE*0.916
 	n.modulate.a=0
 	var tween=n.create_tween().set_parallel()
 	tween.tween_property(n,"scale",Vector2.ONE,duration).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -451,7 +484,7 @@ func toast(msg,art=13,y=-1.0):
 	var w=minf(650,115+typeface(msg).get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,32).x)
 	var n=group(fx,360-w/2,y,w,82)
 	current_toast=n
-	panel(n,0,0,w,82,"12274bf8",41,"ffda72",4,7)
+	surface(n,0,0,w,82,"244967","17344f",38,3,8)
 	icon(n,art,9,7,68)
 	label(n,msg,82,0,w-102,82,32,CREAM)
 	enter(n)
